@@ -1,11 +1,11 @@
 {
   "name": "Fitness Tracker",
   "short_name": "Tracker",
-  "description": "A privacy-first workout checklist with percentage-based weight calculations.",
+  "description": "Log workouts and get personalized strength targets from your sets.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f7fb",
-  "theme_color": "#071a2f",
+  "background_color": "#f7f5f2",
+  "theme_color": "#f7f5f2",
   "icons": [
     {
       "src": "/icon.svg",

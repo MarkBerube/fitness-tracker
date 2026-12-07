@@ -1,242 +1,652 @@
 {
-  "title": "Week 2",
+  "title": "V10 Lower Upper Chest-Back",
   "days": [
     {
-      "name": "Day 1",
+      "name": "Cycle 1 · A Lower",
       "workouts": [
         {
-          "exerciseName": "RDL",
+          "exerciseName": "Leg Extension",
+          "bodyweight": false,
           "sets": [
-            { "reps": 10, "isAmrap": false, "percentage": 0 },
-            { "reps": 5,  "isAmrap": false, "percentage": 40 },
-            { "reps": 5,  "isAmrap": false, "percentage": 50 },
-            { "reps": 3,  "isAmrap": false, "percentage": 60 },
-            { "section": "" },
-            { "reps": 3, "isAmrap": false, "percentage": 70 },
-            { "reps": 3, "isAmrap": false, "percentage": 80 },
-            { "reps": 3, "isAmrap": true,  "percentage": 90 },
-            { "section": "" },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 }
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Overhead Press",
+          "exerciseName": "Pendulum Squat",
+          "bodyweight": false,
           "sets": [
-            { "reps": 5, "isAmrap": false, "percentage": 65 },
-            { "reps": 5, "isAmrap": false, "percentage": 65 },
-            { "reps": 5, "isAmrap": false, "percentage": 65 },
-            { "reps": 5, "isAmrap": false, "percentage": 65 },
-            { "reps": 5, "isAmrap": false, "percentage": 65 }
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Chin Ups",
+          "exerciseName": "Standing Pin-Loaded Hamstring Curl",
+          "bodyweight": false,
           "sets": [
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 }
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Bicep Curls",
+          "exerciseName": "Seated Plate-Loaded Machine Hip Abduction",
+          "bodyweight": false,
           "sets": [
-            { "reps": 15, "isAmrap": false, "percentage": 65 },
-            { "reps": 15, "isAmrap": false, "percentage": 65 },
-            { "reps": 15, "isAmrap": false, "percentage": 65 }
+            { "reps": 12, "maxReps": 20, "rir": 2, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 2, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Ab Wheel",
+          "exerciseName": "Standing Machine Calf Raise",
+          "bodyweight": false,
           "sets": [
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 }
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Ab Wheel Rollout",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false }
           ]
         }
       ]
     },
     {
-      "name": "Day 2",
+      "name": "Cycle 1 · B Upper",
       "workouts": [
         {
-          "exerciseName": "Bench Press",
+          "exerciseName": "Chin-Up",
+          "bodyweight": true,
           "sets": [
-            { "reps": 10, "isAmrap": false, "percentage": 0 },
-            { "reps": 5,  "isAmrap": false, "percentage": 40 },
-            { "reps": 5,  "isAmrap": false, "percentage": 50 },
-            { "reps": 3,  "isAmrap": false, "percentage": 60 },
-            { "section": "" },
-            { "reps": 3, "isAmrap": false, "percentage": 70 },
-            { "reps": 3, "isAmrap": false, "percentage": 80 },
-            { "reps": 3, "isAmrap": true,  "percentage": 90 },
-            { "section": "" },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 }
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Rows",
+          "exerciseName": "Barbell Bench Press",
+          "bodyweight": false,
           "sets": [
-            { "reps": 6, "isAmrap": false, "percentage": 50 },
-            { "reps": 6, "isAmrap": false, "percentage": 50 },
-            { "reps": 6, "isAmrap": false, "percentage": 50 },
-            { "reps": 6, "isAmrap": false, "percentage": 50 }
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Chestfly",
+          "exerciseName": "Cable Straight Bar Overhead Triceps Extension",
+          "bodyweight": false,
           "sets": [
-            { "reps": 12, "isAmrap": false, "percentage": 45 },
-            { "reps": 12, "isAmrap": false, "percentage": 45 },
-            { "reps": 12, "isAmrap": false, "percentage": 45 }
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Bicep Curls",
+          "exerciseName": "Hanging Straight Leg Raise",
+          "bodyweight": true,
           "sets": [
-            { "reps": 15, "isAmrap": false, "percentage": 65 },
-            { "reps": 15, "isAmrap": false, "percentage": 65 },
-            { "reps": 15, "isAmrap": false, "percentage": 65 }
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Leg Raises",
+          "exerciseName": "Standing Dumbbell Lateral Raise",
+          "bodyweight": false,
           "sets": [
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 }
+            { "reps": 12, "maxReps": 20, "rir": 2, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 2, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 2, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Biceps Curl",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false }
           ]
         }
       ]
     },
     {
-      "name": "Day 3",
+      "name": "Cycle 1 · C Chest and Back",
       "workouts": [
         {
-          "exerciseName": "Squat",
+          "exerciseName": "Seated Plate-Loaded Machine Chest Press",
+          "bodyweight": false,
           "sets": [
-            { "reps": 10, "isAmrap": false, "percentage": 0 },
-            { "reps": 5,  "isAmrap": false, "percentage": 40 },
-            { "reps": 5,  "isAmrap": false, "percentage": 50 },
-            { "reps": 3,  "isAmrap": false, "percentage": 60 },
-            { "section": "" },
-            { "reps": 3, "isAmrap": false, "percentage": 70 },
-            { "reps": 3, "isAmrap": false, "percentage": 80 },
-            { "reps": 3, "isAmrap": true,  "percentage": 90 },
-            { "section": "" },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 }
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Bench Press",
+          "exerciseName": "Chest-Supported Neutral Grip T-Bar Row",
+          "bodyweight": false,
           "sets": [
-            { "reps": 5, "isAmrap": false, "percentage": 65 },
-            { "reps": 5, "isAmrap": false, "percentage": 65 },
-            { "reps": 5, "isAmrap": false, "percentage": 65 },
-            { "reps": 5, "isAmrap": false, "percentage": 65 },
-            { "reps": 5, "isAmrap": false, "percentage": 65 }
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Chin Ups",
+          "exerciseName": "Barbell Overhead Press",
+          "bodyweight": false,
           "sets": [
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 }
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Bicep Curls",
+          "exerciseName": "Pendulum Squat",
+          "bodyweight": false,
           "sets": [
-            { "reps": 15, "isAmrap": false, "percentage": 65 },
-            { "reps": 15, "isAmrap": false, "percentage": 65 },
-            { "reps": 15, "isAmrap": false, "percentage": 65 }
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Ab Wheel",
+          "exerciseName": "Cable Straight Bar Triceps Pushdown",
+          "bodyweight": false,
           "sets": [
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 }
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false }
           ]
         }
       ]
     },
     {
-      "name": "Day 4",
+      "name": "Cycle 2 · A Lower",
       "workouts": [
         {
-          "exerciseName": "Overhead Press",
+          "exerciseName": "Leg Extension",
+          "bodyweight": false,
           "sets": [
-            { "reps": 10, "isAmrap": false, "percentage": 0 },
-            { "reps": 5,  "isAmrap": false, "percentage": 40 },
-            { "reps": 5,  "isAmrap": false, "percentage": 50 },
-            { "reps": 3,  "isAmrap": false, "percentage": 60 },
-            { "section": "" },
-            { "reps": 3, "isAmrap": false, "percentage": 70 },
-            { "reps": 3, "isAmrap": false, "percentage": 80 },
-            { "reps": 3, "isAmrap": true,  "percentage": 90 },
-            { "section": "" },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 },
-            { "reps": 5, "isAmrap": false, "percentage": 70 }
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Pull Ups",
+          "exerciseName": "Pendulum Squat",
+          "bodyweight": false,
           "sets": [
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 },
-            { "reps": 5, "isAmrap": false, "percentage": 0 }
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Dips",
+          "exerciseName": "Standing Pin-Loaded Hamstring Curl",
+          "bodyweight": false,
           "sets": [
-            { "reps": 8, "isAmrap": false, "percentage": 0 },
-            { "reps": 8, "isAmrap": false, "percentage": 0 },
-            { "reps": 8, "isAmrap": false, "percentage": 0 },
-            { "reps": 8, "isAmrap": false, "percentage": 0 }
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Bicep Curls",
+          "exerciseName": "Seated Plate-Loaded Machine Hip Abduction",
+          "bodyweight": false,
           "sets": [
-            { "reps": 15, "isAmrap": false, "percentage": 65 },
-            { "reps": 15, "isAmrap": false, "percentage": 65 },
-            { "reps": 15, "isAmrap": false, "percentage": 65 }
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Leg Raises",
+          "exerciseName": "Standing Machine Calf Raise",
+          "bodyweight": false,
           "sets": [
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 },
-            { "reps": 12, "isAmrap": false, "percentage": 0 }
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Ab Wheel Rollout",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cycle 2 · B Upper",
+      "workouts": [
+        {
+          "exerciseName": "Chin-Up",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Barbell Bench Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Overhead Triceps Extension",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Hanging Straight Leg Raise",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Standing Dumbbell Lateral Raise",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Biceps Curl",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cycle 2 · C Chest and Back",
+      "workouts": [
+        {
+          "exerciseName": "Seated Plate-Loaded Machine Chest Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Chest-Supported Neutral Grip T-Bar Row",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Barbell Overhead Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Pendulum Squat",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Triceps Pushdown",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cycle 3 · A Lower",
+      "workouts": [
+        {
+          "exerciseName": "Leg Extension",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Pendulum Squat",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Standing Pin-Loaded Hamstring Curl",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Seated Plate-Loaded Machine Hip Abduction",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Standing Machine Calf Raise",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Ab Wheel Rollout",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cycle 3 · B Upper",
+      "workouts": [
+        {
+          "exerciseName": "Chin-Up",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Barbell Bench Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Overhead Triceps Extension",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Hanging Straight Leg Raise",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Standing Dumbbell Lateral Raise",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Biceps Curl",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 0, "isAmrap": false }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cycle 3 · C Chest and Back",
+      "workouts": [
+        {
+          "exerciseName": "Seated Plate-Loaded Machine Chest Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Chest-Supported Neutral Grip T-Bar Row",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Barbell Overhead Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Pendulum Squat",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Triceps Pushdown",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 0, "isAmrap": false }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Deload · A Lower",
+      "workouts": [
+        {
+          "exerciseName": "Leg Extension",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 4, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 3, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Pendulum Squat",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Standing Pin-Loaded Hamstring Curl",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 4, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 3, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 3, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Seated Plate-Loaded Machine Hip Abduction",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 12, "maxReps": 20, "rir": 4, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 3, "isAmrap": false },
+            { "reps": 12, "maxReps": 20, "rir": 3, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Standing Machine Calf Raise",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 4, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 3, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 3, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Ab Wheel Rollout",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Deload · B Upper",
+      "workouts": [
+        {
+          "exerciseName": "Chin-Up",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Barbell Bench Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 5, "maxReps": 8, "rir": 4, "isAmrap": false },
+            { "reps": 5, "maxReps": 8, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Overhead Triceps Extension",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Hanging Straight Leg Raise",
+          "bodyweight": true,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Standing Dumbbell Lateral Raise",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 16, "rir": 4, "isAmrap": false },
+            { "reps": 10, "maxReps": 16, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Biceps Curl",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 4, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 4, "isAmrap": false }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Deload · C Chest and Back",
+      "workouts": [
+        {
+          "exerciseName": "Seated Plate-Loaded Machine Chest Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Chest-Supported Neutral Grip T-Bar Row",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Barbell Overhead Press",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 5, "maxReps": 8, "rir": 4, "isAmrap": false },
+            { "reps": 5, "maxReps": 8, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Pendulum Squat",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Cable Straight Bar Triceps Pushdown",
+          "bodyweight": false,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false }
           ]
         }
       ]

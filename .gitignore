@@ -15,6 +15,15 @@ dist/
 .env.*
 !.env.example
 .vercel/
+.aws/
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+*.local
 
 # Logs
 *.log

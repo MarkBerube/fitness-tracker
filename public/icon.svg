@@ -2,8 +2,8 @@
   <title id="title">Fitness Tracker</title>
   <defs>
     <linearGradient id="background" x1="32" y1="32" x2="480" y2="480" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#0d75ff"/>
-      <stop offset="1" stop-color="#00b8a9"/>
+      <stop stop-color="#c13624"/>
+      <stop offset="1" stop-color="#9c291a"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#background)"/>

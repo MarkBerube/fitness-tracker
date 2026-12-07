@@ -2,6 +2,8 @@ export interface WorkoutSet {
     reps: number;
     isAmrap: boolean;
     percentage?: number;
+    maxReps?: number;
+    rir?: number;
 }
 
 export interface SectionMarker {
@@ -12,6 +14,7 @@ export type ProgramSet = WorkoutSet | SectionMarker;
 
 export interface WorkoutExercise {
     exerciseName: string;
+    bodyweight?: boolean;
     sets: ProgramSet[];
 }
 
@@ -50,6 +53,8 @@ function isWorkoutSet(value: unknown): value is WorkoutSet {
     return Number.isInteger(value.reps)
         && Number(value.reps) > 0
         && Number(value.reps) <= 100
+        && (value.maxReps === undefined || (Number.isInteger(value.maxReps) && Number(value.maxReps) >= Number(value.reps) && Number(value.maxReps) <= 100))
+        && (value.rir === undefined || (Number.isInteger(value.rir) && Number(value.rir) >= 0 && Number(value.rir) <= 10))
         && typeof value.isAmrap === "boolean"
         && (percentage === undefined
             || (typeof percentage === "number" && Number.isFinite(percentage) && percentage >= 0 && percentage <= 150));
@@ -62,6 +67,7 @@ function isSectionMarker(value: unknown): value is SectionMarker {
 function isWorkoutExercise(value: unknown): value is WorkoutExercise {
     return isRecord(value)
         && isNonEmptyString(value.exerciseName)
+        && (value.bodyweight === undefined || typeof value.bodyweight === "boolean")
         && Array.isArray(value.sets)
         && value.sets.every(set => isWorkoutSet(set) || isSectionMarker(set));
 }
