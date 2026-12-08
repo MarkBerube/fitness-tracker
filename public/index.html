@@ -5,8 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="Log workouts and get personalized strength targets from your sets.">
     <meta name="theme-color" content="#f7f5f2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Tracker">
     <title>Fitness Tracker</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.svg">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="stylesheet" href="/styles.css">
 </head>
@@ -26,7 +31,7 @@
             <main id="main-content" tabindex="-1">
                 <div id="screen"><div class="page-header"><h1>Workouts</h1></div><p>Loading your program…</p></div>
             </main>
-            <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+            <p id="notice" class="notice" role="status" aria-live="polite" aria-atomic="true"></p>
         </div>
     </div>
     <script type="module" src="/assets/app.js"></script>

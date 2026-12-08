@@ -1,3 +1,5 @@
+export type WeightUnit = "kg" | "lb";
+
 export interface WorkoutSet {
     reps: number;
     isAmrap: boolean;
@@ -15,6 +17,7 @@ export type ProgramSet = WorkoutSet | SectionMarker;
 export interface WorkoutExercise {
     exerciseName: string;
     bodyweight?: boolean;
+    unit?: WeightUnit;
     sets: ProgramSet[];
 }
 
@@ -38,12 +41,16 @@ export interface TrainingMaxFile {
     exercises: TrainingMax[];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isNonEmptyString(value: unknown): value is string {
+export function isNonEmptyString(value: unknown): value is string {
     return typeof value === "string" && value.trim().length > 0;
+}
+
+export function isWeightUnit(value: unknown): value is WeightUnit {
+    return value === "kg" || value === "lb";
 }
 
 function isWorkoutSet(value: unknown): value is WorkoutSet {
@@ -64,12 +71,17 @@ function isSectionMarker(value: unknown): value is SectionMarker {
     return isRecord(value) && typeof value.section === "string";
 }
 
+function isProgramSet(value: unknown): value is ProgramSet {
+    return isWorkoutSet(value) || isSectionMarker(value);
+}
+
 function isWorkoutExercise(value: unknown): value is WorkoutExercise {
     return isRecord(value)
         && isNonEmptyString(value.exerciseName)
         && (value.bodyweight === undefined || typeof value.bodyweight === "boolean")
+        && (value.unit === undefined || isWeightUnit(value.unit))
         && Array.isArray(value.sets)
-        && value.sets.every(set => isWorkoutSet(set) || isSectionMarker(set));
+        && value.sets.every(isProgramSet);
 }
 
 function isWorkoutDay(value: unknown): value is WorkoutDay {
@@ -88,7 +100,7 @@ export function parseWorkoutProgram(value: unknown): WorkoutProgram {
         throw new Error("Workout program data is invalid.");
     }
 
-    return value as unknown as WorkoutProgram;
+    return { title: value.title, days: value.days };
 }
 
 function isTrainingMax(value: unknown): value is TrainingMax {
@@ -109,15 +121,22 @@ export function parseTrainingMaxFile(value: unknown): TrainingMaxFile {
         throw new Error("Training max data is invalid.");
     }
 
-    return value as unknown as TrainingMaxFile;
+    return { exercises: value.exercises };
 }
 
-export function calculateWeight(percentage: number, trainingMax: number): number {
-    if (!Number.isFinite(percentage) || !Number.isFinite(trainingMax) || percentage <= 0 || trainingMax <= 0) {
+export function calculateWeight(percentage: number, trainingMax: number, increment = 0.25): number {
+    if (!Number.isFinite(percentage)
+        || !Number.isFinite(trainingMax)
+        || !Number.isFinite(increment)
+        || percentage <= 0
+        || trainingMax <= 0
+        || increment <= 0) {
         return 0;
     }
 
-    return Math.round((percentage / 100) * trainingMax * 4) / 4;
+    const raw = (percentage / 100) * trainingMax;
+    const rounded = Math.round(raw / increment) * increment;
+    return Math.round(rounded * 10000) / 10000;
 }
 
 export function formatWeight(weight: number): string {

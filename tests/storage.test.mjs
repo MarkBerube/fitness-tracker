@@ -1,0 +1,281 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+    CORRUPTED_BACKUP_KEY,
+    DEFAULT_REST_SECONDS,
+    isQuotaError,
+    loadCachedProgram,
+    loadRestSeconds,
+    loadStoredLog,
+    parseBackupImport,
+    PROGRAM_CACHE_KEY,
+    resolveBootData,
+    REST_PREF_KEY,
+    saveCachedProgram,
+    saveRestSeconds,
+    saveStoredLog,
+    STORAGE_KEY,
+} from "../public/assets/storage.js";
+
+function createMemoryStorage(initial = {}) {
+    const map = new Map(Object.entries(initial));
+    return {
+        map,
+        getItem(key) {
+            return map.has(key) ? map.get(key) : null;
+        },
+        setItem(key, value) {
+            map.set(key, String(value));
+        },
+        removeItem(key) {
+            map.delete(key);
+        },
+    };
+}
+
+const sampleProgram = {
+    title: "Offline Test",
+    days: [{ name: "Day 1", workouts: [{ exerciseName: "Squat", sets: [{ reps: 5, isAmrap: false }] }] }],
+};
+const sampleMaxes = [{ exerciseName: "Squat", weight: 240 }];
+
+test("loadStoredLog handles empty, valid, corrupted JSON, structurally corrupted records, and unavailable storage", () => {
+    const empty = loadStoredLog(createMemoryStorage());
+    assert.equal(empty.status, "empty");
+    assert.deepEqual(empty.log, { active: null, history: [] });
+
+    const validRaw = JSON.stringify({ active: null, history: [] });
+    const valid = loadStoredLog(createMemoryStorage({ [STORAGE_KEY]: validRaw }));
+    assert.equal(valid.status, "ok");
+    assert.equal(valid.raw, validRaw);
+
+    const corruptedStorage = createMemoryStorage({ [STORAGE_KEY]: "{not-valid-json" });
+    const corrupted = loadStoredLog(corruptedStorage);
+    assert.equal(corrupted.status, "corrupted");
+    assert.equal(corrupted.backedUp, true);
+    assert.equal(corruptedStorage.getItem(CORRUPTED_BACKUP_KEY), "{not-valid-json");
+    assert.equal(corruptedStorage.getItem(STORAGE_KEY), "{not-valid-json");
+
+    const nonObjectStorage = createMemoryStorage({ [STORAGE_KEY]: '"just a string"' });
+    const nonObject = loadStoredLog(nonObjectStorage);
+    assert.equal(nonObject.status, "corrupted");
+    assert.equal(nonObject.backedUp, true);
+
+    const badHistoryRaw = JSON.stringify({ active: null, history: "not-an-array" });
+    const badHistoryStorage = createMemoryStorage({ [STORAGE_KEY]: badHistoryRaw });
+    const badHistory = loadStoredLog(badHistoryStorage);
+    assert.equal(badHistory.status, "corrupted");
+    assert.equal(badHistory.backedUp, true);
+    assert.equal(badHistoryStorage.getItem(CORRUPTED_BACKUP_KEY), badHistoryRaw);
+
+    const badActiveRaw = JSON.stringify({ active: 123, history: [] });
+    const badActiveStorage = createMemoryStorage({ [STORAGE_KEY]: badActiveRaw });
+    const badActive = loadStoredLog(badActiveStorage);
+    assert.equal(badActive.status, "corrupted");
+    assert.equal(badActive.backedUp, true);
+    assert.equal(badActiveStorage.getItem(CORRUPTED_BACKUP_KEY), badActiveRaw);
+
+    const unavailable = loadStoredLog(null);
+    assert.equal(unavailable.status, "unavailable");
+});
+
+test("saveStoredLog detects cross-tab conflicts, quota error variants, and unavailable storage", () => {
+    const storage = createMemoryStorage();
+    const initial = { active: null, history: [] };
+    const firstSave = saveStoredLog(storage, initial, null);
+    assert.equal(firstSave.ok, true);
+
+    // Another tab updates storage concurrently
+    const external = JSON.stringify({
+        active: null,
+        history: [{ id: "ext-1", dayIndex: 0, name: "Day 1", program: "P", startedAt: 10, finishedAt: 20, sets: [] }],
+    });
+    storage.setItem(STORAGE_KEY, external);
+
+    const conflict = saveStoredLog(storage, initial, firstSave.ok ? firstSave.raw : null);
+    assert.equal(conflict.ok, false);
+    if (!conflict.ok) {
+        assert.equal(conflict.reason, "conflict");
+        if (conflict.reason === "conflict") {
+            assert.equal(conflict.currentRaw, external);
+        }
+    }
+    assert.equal(storage.getItem(STORAGE_KEY), external);
+
+    const makeQuotaStorage = err => ({
+        getItem() { return null; },
+        setItem() { throw err; },
+        removeItem() {},
+    });
+
+    const quotaErr = Object.assign(new Error("Quota exceeded"), { name: "QuotaExceededError" });
+    const firefoxErr = Object.assign(new Error("NS quota"), { name: "NS_ERROR_DOM_QUOTA_REACHED" });
+    const code22Err = { code: 22 };
+    const code1014Err = { code: 1014 };
+
+    assert.equal(isQuotaError(quotaErr), true);
+    assert.equal(isQuotaError(firefoxErr), true);
+    assert.equal(isQuotaError(code22Err), true);
+    assert.equal(isQuotaError(code1014Err), true);
+    assert.equal(isQuotaError(new Error("SecurityError")), false);
+
+    assert.deepEqual(saveStoredLog(makeQuotaStorage(quotaErr), initial, null), { ok: false, reason: "quota" });
+    assert.deepEqual(saveStoredLog(makeQuotaStorage(firefoxErr), initial, null), { ok: false, reason: "quota" });
+    assert.deepEqual(saveStoredLog(makeQuotaStorage(code22Err), initial, null), { ok: false, reason: "quota" });
+
+    const unavailableResult = saveStoredLog(null, initial, null);
+    assert.deepEqual(unavailableResult, { ok: false, reason: "unavailable" });
+});
+
+test("persists, clamps, and safely falls back on corrupt rest timer preferences", () => {
+    const storage = createMemoryStorage();
+    assert.equal(loadRestSeconds(storage), DEFAULT_REST_SECONDS);
+    assert.equal(saveRestSeconds(storage, 90), 90);
+    assert.equal(loadRestSeconds(storage), 90);
+    assert.equal(saveRestSeconds(storage, 5), 15);
+    assert.equal(saveRestSeconds(storage, 9999), 600);
+
+    storage.setItem(REST_PREF_KEY, "not-a-number");
+    assert.equal(loadRestSeconds(storage), DEFAULT_REST_SECONDS);
+    storage.setItem(REST_PREF_KEY, "5");
+    assert.equal(loadRestSeconds(storage), DEFAULT_REST_SECONDS);
+    storage.setItem(REST_PREF_KEY, "9999");
+    assert.equal(loadRestSeconds(storage), DEFAULT_REST_SECONDS);
+});
+
+test("caches and restores validated workout program and ignores corrupt cache entries", () => {
+    const storage = createMemoryStorage();
+    assert.equal(saveCachedProgram(storage, sampleProgram, sampleMaxes), true);
+
+    const restored = loadCachedProgram(storage);
+    assert.deepEqual(restored, { program: sampleProgram, trainingMaxes: sampleMaxes });
+
+    storage.setItem(PROGRAM_CACHE_KEY, "{bad-json");
+    assert.equal(loadCachedProgram(storage), null);
+
+    storage.setItem(PROGRAM_CACHE_KEY, JSON.stringify({ program: { title: "", days: [] }, trainingMaxes: [] }));
+    assert.equal(loadCachedProgram(storage), null);
+});
+
+test("resolveBootData preserves cached training maxes on partial fetch failure and handles offline/corrupt cases", () => {
+    const cached = { program: sampleProgram, trainingMaxes: sampleMaxes };
+    const updatedProgram = {
+        title: "Updated Program",
+        days: [{ name: "Day 1", workouts: [{ exerciseName: "Squat", sets: [{ reps: 6, isAmrap: false }] }] }],
+    };
+
+    // Both fresh fetches succeed
+    const fresh = resolveBootData(
+        { ok: true, value: updatedProgram },
+        { ok: true, value: { exercises: [{ exerciseName: "Squat", weight: 250 }] } },
+        cached,
+    );
+    assert.equal(fresh.ok, true);
+    if (fresh.ok) {
+        assert.equal(fresh.program.title, "Updated Program");
+        assert.equal(fresh.trainingMaxes[0].weight, 250);
+        assert.equal(fresh.shouldCache, true);
+        assert.equal(fresh.bootNotice, undefined);
+    }
+
+    // Program succeeds, onerepmax.json network failure -> retains cached trainingMaxes instead of wiping with []
+    const partialNetwork = resolveBootData(
+        { ok: true, value: updatedProgram },
+        { ok: false, error: new Error("Network down") },
+        cached,
+    );
+    assert.equal(partialNetwork.ok, true);
+    if (partialNetwork.ok) {
+        assert.equal(partialNetwork.program.title, "Updated Program");
+        assert.deepEqual(partialNetwork.trainingMaxes, sampleMaxes);
+        assert.equal(partialNetwork.shouldCache, true);
+        assert.match(partialNetwork.bootNotice ?? "", /cached training maxes/i);
+    }
+
+    // Program succeeds, onerepmax.json invalid schema -> retains cached trainingMaxes
+    const partialInvalid = resolveBootData(
+        { ok: true, value: updatedProgram },
+        { ok: true, value: { exercises: "invalid" } },
+        cached,
+    );
+    assert.equal(partialInvalid.ok, true);
+    if (partialInvalid.ok) {
+        assert.deepEqual(partialInvalid.trainingMaxes, sampleMaxes);
+        assert.match(partialInvalid.bootNotice ?? "", /cached training maxes/i);
+    }
+
+    // Program invalid -> falls back to cached program without overwriting cache
+    const invalidProgram = resolveBootData(
+        { ok: true, value: { bad: true } },
+        { ok: true, value: { exercises: sampleMaxes } },
+        cached,
+    );
+    assert.equal(invalidProgram.ok, true);
+    if (invalidProgram.ok) {
+        assert.equal(invalidProgram.program.title, "Offline Test");
+        assert.equal(invalidProgram.shouldCache, false);
+    }
+
+    // Offline with cache -> offline fallback
+    const offlineCached = resolveBootData(
+        { ok: false, error: new Error("Offline") },
+        { ok: false, error: new Error("Offline") },
+        cached,
+    );
+    assert.equal(offlineCached.ok, true);
+    if (offlineCached.ok) {
+        assert.equal(offlineCached.shouldCache, false);
+        assert.match(offlineCached.bootNotice ?? "", /offline mode/i);
+    }
+
+    // Offline without cache -> fatal error
+    const offlineFatal = resolveBootData(
+        { ok: false, error: new Error("Timed out loading /workouts/current.json.") },
+        { ok: false, error: new Error("Offline") },
+        null,
+    );
+    assert.equal(offlineFatal.ok, false);
+    if (!offlineFatal.ok) {
+        assert.match(offlineFatal.message, /Timed out/);
+    }
+});
+
+test("parseBackupImport validates size, JSON syntax, backup structure, empty history, and valid backups", () => {
+    const oversized = parseBackupImport("x".repeat(200), 100);
+    assert.equal(oversized.ok, false);
+    if (!oversized.ok) assert.equal(oversized.reason, "too_large");
+
+    const invalidJson = parseBackupImport("{broken");
+    assert.equal(invalidJson.ok, false);
+    if (!invalidJson.ok) assert.equal(invalidJson.reason, "invalid_json");
+
+    const wrongShape = parseBackupImport(JSON.stringify({ hello: "world" }));
+    assert.equal(wrongShape.ok, false);
+    if (!wrongShape.ok) assert.equal(wrongShape.reason, "invalid_format");
+
+    const emptyHistory = parseBackupImport(JSON.stringify({ active: null, history: [] }));
+    assert.equal(emptyHistory.ok, false);
+    if (!emptyHistory.ok) assert.equal(emptyHistory.reason, "empty");
+
+    const valid = parseBackupImport(JSON.stringify({
+        active: null,
+        history: [{
+            id: "s1",
+            dayIndex: 0,
+            name: "Day 1",
+            program: "P1",
+            startedAt: 100,
+            finishedAt: 200,
+            sets: [
+                { exercise: "Squat", setId: "day0-workout0-set0", number: 1, warmup: false, loggedAt: 110, weight: 100, reps: 5, rir: 2 },
+                { exercise: "Squat", setId: "day0-workout0-set0", number: 1, warmup: false, loggedAt: 120, weight: 105, reps: 5, rir: 2 },
+            ],
+        }],
+    }));
+    assert.equal(valid.ok, true);
+    if (valid.ok) {
+        assert.equal(valid.history.length, 1);
+        assert.equal(valid.history[0].sets.length, 1);
+        assert.equal(valid.history[0].sets[0].weight, 105);
+    }
+});

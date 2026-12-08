@@ -7,28 +7,35 @@ A mobile-first strength training log built with TypeScript. Start a workout from
 ## Privacy model
 
 - The workout and training-max files in `workouts/` are intentionally included in the public project.
-- In-progress workouts, logged sets and session history are stored in the visitor's browser with `localStorage`.
+- In-progress workouts, logged sets, rest timer preferences, cached program data, and session history are stored in the visitor's browser with `localStorage`.
 - The recommendation model fits on the device. Workout logs stay in the browser.
+- JSON backup export and import let you move or back up your history locally without a backend.
 - There are no accounts, analytics, cookies, databases, or write APIs.
 - Vercel project-link metadata and environment files are excluded from Git.
 
-Clearing site data removes your local workout history and in-progress workout.
+Clearing site data removes your local workout history and in-progress workout. Export a JSON backup in **History** if you want a portable copy.
 
 ## Features
 
-- Program day and exercise selection, previous-set comparisons and editable weight, reps and RIR
-- Undoable set logging, elapsed and rest timers, and resumable workouts
-- Session history with every logged set
-- Percentage-based weights, AMRAP targets and bodyweight set support
-- On-device strength recommendations from recent working sets and today's effort
-- Installable web app manifest
-- Zero runtime dependencies
+- Mobile-first gym logger with 2-tier set cards, 44px+ touch targets, carry-forward weights, and always-visible rep/RIR target cues
+- Sticky elapsed and adjustable rest countdown timer (`-15s`, `1:00`, `1:30`, `2:00`, `3:00`, `+15s`) with overtime indicator and haptic cue
+- Editable logged sets with Cancel edit and rest-timer preservation, plus resumable workouts with cross-tab conflict detection
+- Session history with per-exercise estimated 1RM (e1RM), inline delete confirmation, and JSON backup export/import
+- Offline program cache fallback so you can keep training on flaky gym connections
+- Percentage-based weights, AMRAP targets, and bodyweight / weighted bodyweight set support
+- On-device strength recommendations with RIR-aware double progression, conservative upward load caps, and deload/fatigue adjustment
+- Installable web app manifest and zero runtime dependencies
 
 ## Strength recommendations
 
-The engine starts with the program targets. Once you log a working set with actual RIR, it fits a regularized, recency-weighted load model for that exercise using sets from the current workout and past sessions. The model uses completed reps plus RIR as an estimate of rep capacity. It can adjust reps at the last weight or suggest a different weight, with a lower cap when a hard set in the current workout indicates fatigue. For bodyweight exercises it adjusts reps at the most recently recorded added weight. Applying a suggestion fills the weight and reps fields so you can still record actual RIR after the set.
+The engine starts with the program targets. Once you log a working set with actual RIR, it fits a regularized, recency-weighted load model for that exercise using peak working sets from recent sessions and sets logged today. The model uses completed reps plus RIR as an estimate of rep capacity:
 
-Working sets default to a target of 2 RIR, or 1 RIR for AMRAP sets. The model uses working sets with actual RIR. The program sets the number of sets and the baseline reps.
+- Holds weight and progresses reps within your target rep range before suggesting a conservative load bump (capped at +7.5% upward while allowing larger drops for deloads and higher-rep shifts).
+- Caps mid-session targets when a harder set today indicates fatigue.
+- Supports weighted bodyweight movements (progressing reps, adding weight when topping out, or reducing added weight when overloaded) and uncapped AMRAP targets.
+- Normalizes kg/lb weights automatically when comparing historical sets across unit changes.
+
+Working sets default to a target of 2 RIR, or 1 RIR for AMRAP sets. Applying a suggestion fills the weight and reps fields so you can still record actual RIR after the set.
 
 ## Run locally
 
@@ -52,11 +59,11 @@ npm run check      # Typecheck and test
 
 ## Workout data
 
-- [`workouts/current.json`](workouts/current.json) is the V10 Lower / Upper / Chest and Back program, with three cycles and a deload. Bench press loads are logged in kilograms, and all other exercises use pounds. This program starts with its own workout log.
+- [`workouts/current.json`](workouts/current.json) is the V10 Lower / Upper / Chest and Back program, with three cycles and a deload. Bench press loads are logged in kilograms, and all other exercises use pounds.
 - [`workouts/onerepmax.json`](workouts/onerepmax.json) provides weights for percentage calculations.
 - The other files in `workouts/` are retained program snapshots and templates.
 
-A set accepts `reps`, `isAmrap`, and optional `maxReps`, `rir`, and `percentage` fields. Exercises can explicitly set `bodyweight` to `true` or `false`. Loaded exercises without a prescribed percentage use a blank starting weight. Older programs without `bodyweight` continue to use bodyweight for sets with a missing or zero percentage.
+A set accepts `reps`, `isAmrap`, and optional `maxReps`, `rir`, and `percentage` fields. Exercises can explicitly set `bodyweight` (`true` or `false`) and `unit` (`"kg"` or `"lb"`). Loaded exercises without a prescribed percentage carry forward your most recent weight for that exercise. Older programs without `bodyweight` continue to use bodyweight for sets with a missing or zero percentage.
 
 ```json
 {
@@ -73,14 +80,19 @@ The build copies these files unchanged into the static site output.
 ```text
 .
 ├── public/
+│   ├── icon.svg
 │   ├── index.html
 │   ├── manifest.webmanifest
 │   └── styles.css
 ├── scripts/               # Build helper and local static server
 ├── src/
-│   ├── app.ts             # UI and browser-only persistence
-│   └── core.ts            # Validation and weight calculations
-├── tests/core.test.mjs
+│   ├── app.ts             # UI orchestration and DOM rendering
+│   ├── core.ts            # Validation and percentage weight math
+│   ├── session.ts         # Timers, carry-forward, e1RM, and formatting
+│   ├── storage.ts         # localStorage sync, backups, and offline boot cache
+│   ├── strength.ts        # On-device RIR strength recommendation model
+│   └── workout-log.ts     # Workout log parsing, unit conversion, and history merge
+├── tests/                 # Node test suite (core, strength, session, storage, serve)
 ├── workouts/              # Workout programs and training maxes
 └── vercel.json
 ```
