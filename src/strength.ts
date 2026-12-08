@@ -205,7 +205,7 @@ export function recommendSet(
         if (latest.weight > 0 && projectedReps < minReps) {
             const deficit = minReps - projectedReps;
             const steps = Math.max(1, Math.ceil(deficit / 2));
-            let reducedWeight = Math.max(0, Math.round((latest.weight - steps * bwIncrement) / 2.5) * 2.5);
+            let reducedWeight = Math.max(0, Math.round((latest.weight - steps * bwIncrement) / bwIncrement) * bwIncrement);
             const fallbackGood = prior.find(set =>
                 set.weight < latest.weight
                 && set.weight > reducedWeight
@@ -259,7 +259,7 @@ export function recommendSet(
     const anchor = target.weight ?? refSet.weight;
     const increment = target.unit === "kg"
         ? (anchor >= 10 ? 2.5 : 1)
-        : (anchor >= 80 ? 5 : 2.5);
+        : 5;
     const downShift = Math.max(0, desiredReps - effectiveReps(refSet));
     const downRatio = target.weight === null ? clamp(0.075 + downShift * 0.03, 0.075, 0.25) : 0.075;
     const downAllowance = Math.max(increment, anchor * downRatio);
@@ -346,7 +346,12 @@ export function recommendSet(
         };
     }
 
-    const todayLoad = Math.floor(todayCapacity / (30 + desiredReps) / increment) * increment;
+    const todayToppedOut = previousToday !== undefined
+        && previousToday.weight === refSet.weight
+        && previousToday.reps >= maxReps
+        && todayReps >= maxReps;
+    const todayLoadRaw = todayCapacity / (30 + desiredReps) / increment;
+    const todayLoad = (todayToppedOut ? Math.ceil(todayLoadRaw) : Math.floor(todayLoadRaw)) * increment;
     // The last set can cap the recommendation below the usual program range.
     const weight = Math.min(MAX_WEIGHT, Math.min(plannedLoad, Math.max(increment, todayLoad)));
 

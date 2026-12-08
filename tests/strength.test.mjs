@@ -135,7 +135,7 @@ test("caps upward load jumps conservatively while still allowing larger downward
     assert.equal(deload.rir, 4);
 });
 
-test("uses realistic gym increments on light loads instead of 0.25 steps", () => {
+test("uses 5 lb increments for lb recommendations and realistic kg steps on light loads", () => {
     const lightKg = { weight: null, reps: 10, maxReps: 15, rir: 2, bodyweight: false, unit: "kg" };
     const kgBump = recommendSet(lightKg, [{ weight: 8, reps: 15, rir: 2 }]);
     assert.equal(kgBump.weight, 9);
@@ -143,6 +143,11 @@ test("uses realistic gym increments on light loads instead of 0.25 steps", () =>
     const lightLb = { weight: null, reps: 10, maxReps: 15, rir: 2, bodyweight: false, unit: "lb" };
     const lbBump = recommendSet(lightLb, [{ weight: 7.5, reps: 15, rir: 2 }]);
     assert.equal(lbBump.weight, 10);
+
+    const legExt = { weight: null, reps: 10, maxReps: 15, rir: 2, bodyweight: false, unit: "lb" };
+    const legExtBump = recommendSet(legExt, [], [{ weight: 25, reps: 15, rir: 3 }]);
+    assert.equal(legExtBump.weight, 30);
+    assert.equal(legExtBump.weight % 5, 0);
 });
 
 test("holds prescribed weight and uncaps reps for fixed-weight and bodyweight AMRAP sets", () => {
@@ -373,7 +378,7 @@ test("matches rep-range anchor across alternating days like Pendulum Squat 6-10 
 test("floors load on slightly overloaded sets instead of rounding back up to the same weight", () => {
     const latRaise = { weight: null, reps: 12, maxReps: 20, rir: 2, bodyweight: false, unit: "lb" };
     const rec = recommendSet(latRaise, [{ weight: 20, reps: 10, rir: 2 }]);
-    assert.equal(rec.weight, 17.5);
+    assert.equal(rec.weight, 15);
     assert.equal(rec.reps, 12);
     assert.match(rec.explanation, /reduced load/i);
 });
