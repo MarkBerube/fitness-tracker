@@ -4,9 +4,6 @@ import test from "node:test";
 import {
     calculateWeight,
     formatWeight,
-    getDaySetIds,
-    isDayComplete,
-    parseStoredSetIds,
     parseTrainingMaxFile,
     parseWorkoutProgram,
 } from "../public/assets/core.js";
@@ -25,31 +22,6 @@ test("handles invalid weight calculation inputs", () => {
     assert.equal(calculateWeight(75, Number.NaN), 0);
     assert.equal(calculateWeight(75, 200, 0), 0);
     assert.equal(calculateWeight(75, 200, -2.5), 0);
-});
-
-test("parses saved set ids defensively", () => {
-    assert.deepEqual([...parseStoredSetIds('["set-1", 3, "set-2"]')], ["set-1", "set-2"]);
-    assert.equal(parseStoredSetIds("not json").size, 0);
-    assert.equal(parseStoredSetIds(null).size, 0);
-});
-
-test("tracks whole-day completion without counting section markers", () => {
-    const day = {
-        name: "Day 1",
-        workouts: [{
-            exerciseName: "Squat",
-            sets: [
-                { reps: 5, isAmrap: false, percentage: 75 },
-                { section: "Back-off" },
-                { reps: 8, isAmrap: true, percentage: 60 },
-            ],
-        }],
-    };
-    const ids = getDaySetIds(day, 0);
-
-    assert.equal(ids.length, 2);
-    assert.equal(isDayComplete(day, 0, new Set(ids)), true);
-    assert.equal(isDayComplete(day, 0, new Set(ids.slice(0, 1))), false);
 });
 
 test("accepts all checked-in workout and training max files", async () => {

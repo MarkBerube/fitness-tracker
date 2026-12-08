@@ -146,32 +146,3 @@ export function formatWeight(weight: number): string {
 export function buildSetId(dayIndex: number, workoutIndex: number, setIndex: number): string {
     return `day${dayIndex}-workout${workoutIndex}-set${setIndex}`;
 }
-
-export function parseStoredSetIds(serialized: string | null): Set<string> {
-    if (serialized === null) return new Set();
-
-    try {
-        const value: unknown = JSON.parse(serialized);
-        if (!Array.isArray(value)) return new Set();
-        return new Set(value.filter((item): item is string => typeof item === "string"));
-    } catch {
-        return new Set();
-    }
-}
-
-export function getDaySetIds(day: WorkoutDay, dayIndex: number): string[] {
-    const ids: string[] = [];
-
-    day.workouts.forEach((workout, workoutIndex) => {
-        workout.sets.forEach((set, setIndex) => {
-            if ("reps" in set) ids.push(buildSetId(dayIndex, workoutIndex, setIndex));
-        });
-    });
-
-    return ids;
-}
-
-export function isDayComplete(day: WorkoutDay, dayIndex: number, completedSetIds: ReadonlySet<string>): boolean {
-    const ids = getDaySetIds(day, dayIndex);
-    return ids.length > 0 && ids.every(id => completedSetIds.has(id));
-}

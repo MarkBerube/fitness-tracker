@@ -373,7 +373,7 @@ h1 { font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.06; font-weight: 820; l
 .log-set { min-width: 0; width: 48px; min-height: 46px; color: var(--muted); }
 .log-set[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: white; }
 .log-set[aria-pressed="true"]:hover { color: white; }
-.set-edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.set-edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
 .logger-note { margin: 12px 11px 13px; color: var(--muted); font-size: .72rem; }
 .exercise-footer { padding: 0 11px 14px; }
 .next-cta { width: 100%; min-height: 48px; font-size: .9rem; }

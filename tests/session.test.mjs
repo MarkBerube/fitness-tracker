@@ -104,6 +104,10 @@ test("getCarryForwardWeight prefers planned weight, then same-phase today set, t
     // Cross-unit conversion in carry-forward (180 lb -> ~81.5 kg)
     const prevLb = { ...prevSession, weight: 180, unit: "lb" };
     assert.equal(getCarryForwardWeight(workingSet, "Barbell Bench Press", [], prevLb, "kg"), "81.5");
+
+    // Very light lb weight converts to at least 0.5 kg (never 0 for a loaded lift)
+    const tinyLb = { ...prevSession, weight: 0.5, unit: "lb" };
+    assert.equal(getCarryForwardWeight(workingSet, "Barbell Bench Press", [], tinyLb, "kg"), "0.5");
 });
 
 test("getCarryForwardWeight carries forward added weight on weighted bodyweight sets and defaults to 0 when fresh", () => {
@@ -178,6 +182,12 @@ test("getExerciseTopE1rm computes weighted e1RM and excludes weighted bodyweight
         { exercise: "Chin-Up", setId: "c2", number: 2, warmup: false, loggedAt: 2, weight: 25, reps: 6, rir: 2 },
     ];
     assert.equal(getExerciseTopE1rm(mixedLegacyChins, "Chin-Up"), null);
+
+    // Explicit fallback unit applies to legacy sets without stored unit
+    const legacyExplicit = [
+        { exercise: "Incline Press", setId: "i1", number: 1, warmup: false, loggedAt: 1, weight: 70, reps: 8, rir: 2 },
+    ];
+    assert.deepEqual(getExerciseTopE1rm(legacyExplicit, "Incline Press", false, "kg"), { value: 93, unit: "kg" });
 });
 
 test("formatRepTarget formats fixed reps, ranges, and AMRAP sets", () => {
@@ -192,6 +202,7 @@ test("formatSetSummary formats bodyweight, weighted bodyweight, and persisted un
     assert.equal(formatSetSummary({ exercise: "Chin-Up", setId: "s", number: 1, warmup: false, loggedAt: 1, weight: 0, reps: 8, rir: 2, bodyweight: true }), "BW × 8");
     assert.equal(formatSetSummary({ exercise: "Chin-Up", setId: "s", number: 1, warmup: false, loggedAt: 1, weight: 25, reps: 6, rir: 2, bodyweight: true, unit: "lb" }), "BW + 25 lb × 6");
     assert.equal(formatSetSummary({ exercise: "Incline Press", setId: "s", number: 1, warmup: false, loggedAt: 1, weight: 70, reps: 8, rir: 2, unit: "kg" }), "70 kg × 8");
+    assert.equal(formatSetSummary({ exercise: "Chin-Up", setId: "s", number: 1, warmup: false, loggedAt: 1, weight: 25, reps: 6, rir: 2 }, "lb", true), "BW + 25 lb × 6");
 });
 
 test("formatSessionDuration formats short, minute, and multi-hour sessions", () => {

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -11,12 +11,21 @@ if (!destinationDirectory.startsWith(path.join(projectRoot, "public") + path.sep
 }
 
 await mkdir(destinationDirectory, { recursive: true });
-const entries = await readdir(sourceDirectory, { withFileTypes: true });
-const files = entries.filter(entry => entry.isFile());
+const [sourceEntries, existingEntries] = await Promise.all([
+    readdir(sourceDirectory, { withFileTypes: true }),
+    readdir(destinationDirectory, { withFileTypes: true }),
+]);
+const files = sourceEntries.filter(entry => entry.isFile());
+const expectedNames = new Set(files.map(entry => entry.name));
 
-await Promise.all(files.map(entry => copyFile(
-    path.join(sourceDirectory, entry.name),
-    path.join(destinationDirectory, entry.name),
-)));
+await Promise.all([
+    ...existingEntries
+        .filter(entry => !expectedNames.has(entry.name))
+        .map(entry => rm(path.join(destinationDirectory, entry.name), { recursive: true, force: true })),
+    ...files.map(entry => copyFile(
+        path.join(sourceDirectory, entry.name),
+        path.join(destinationDirectory, entry.name),
+    )),
+]);
 
 console.log(`Copied ${files.length} workout files into the static output.`);

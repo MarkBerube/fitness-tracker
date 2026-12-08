@@ -326,3 +326,95 @@ test("retains zero RIR, validates zero weight by bodyweight flag, and restores l
     assert.deepEqual(parseWorkoutLog(JSON.stringify(log)), log);
     assert.deepEqual(parseWorkoutLog("broken"), { history: [], active: null });
 });
+
+test("returns cleanly to working load after a deload week for both loaded and weighted bodyweight lifts", () => {
+    const benchC1 = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "kg" };
+    // Most recent session was a deload (70 kg x 5 @ 4 RIR) after Cycle 3 (80 kg x 9 @ 1 RIR)
+    const postDeloadSet1 = recommendSet(benchC1, [
+        { weight: 70, reps: 5, rir: 4 },
+        { weight: 80, reps: 9, rir: 1 },
+    ]);
+    assert.equal(postDeloadSet1.weight, 80);
+    assert.equal(postDeloadSet1.reps, 8);
+    assert.match(postDeloadSet1.explanation, /deload/i);
+
+    // Set 2 after logging 80 x 8 @ 2 RIR must also not be dragged down by the deload
+    const postDeloadSet2 = recommendSet(
+        benchC1,
+        [{ weight: 70, reps: 5, rir: 4 }, { weight: 80, reps: 9, rir: 1 }],
+        [{ weight: 80, reps: 8, rir: 2 }],
+    );
+    assert.equal(postDeloadSet2.weight, 80);
+    assert.equal(postDeloadSet2.reps, 8);
+
+    // Weighted Chin-Up after unweighted deload returns to working added weight
+    const chins = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, unit: "lb" };
+    const chinsPostDeload = recommendSet(chins, [
+        { weight: 0, reps: 6, rir: 4 },
+        { weight: 25, reps: 8, rir: 1 },
+    ]);
+    assert.equal(chinsPostDeload.weight, 25);
+    assert.equal(chinsPostDeload.reps, 7);
+    assert.match(chinsPostDeload.explanation, /deload/i);
+});
+
+test("matches rep-range anchor across alternating days like Pendulum Squat 6-10 vs 8-12", () => {
+    const squatDayA = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "lb" };
+    // Day C (most recent): 185 x 10 @ 2, Day A (prior): 200 x 8 @ 2
+    const recA = recommendSet(squatDayA, [
+        { weight: 185, reps: 10, rir: 2 },
+        { weight: 200, reps: 8, rir: 2 },
+    ]);
+    assert.equal(recA.weight, 200);
+    assert.equal(recA.reps, 8);
+    assert.match(recA.explanation, /rep range/i);
+});
+
+test("floors load on slightly overloaded sets instead of rounding back up to the same weight", () => {
+    const latRaise = { weight: null, reps: 12, maxReps: 20, rir: 2, bodyweight: false, unit: "lb" };
+    const rec = recommendSet(latRaise, [{ weight: 20, reps: 10, rir: 2 }]);
+    assert.equal(rec.weight, 17.5);
+    assert.equal(rec.reps, 12);
+    assert.match(rec.explanation, /reduced load/i);
+});
+
+test("adjusts reps on capped load jumps, mid-session overshoots, unweighted AMRAPs, max-weight cap, and weighted BW recovery", () => {
+    // High-rep to low-rep shift capped at +7.5% does not sandbag at target.reps
+    const squatA = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "lb" };
+    const cappedShift = recommendSet(squatA, [{ weight: 100, reps: 20, rir: 2 }]);
+    assert.equal(cappedShift.weight, 105);
+    assert.equal(cappedShift.reps, 10);
+
+    // Mid-session Set 1 overshoot (> maxReps) steps up load for Set 2 despite lighter prior history
+    const benchC1 = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "kg" };
+    const overshootSet2 = recommendSet(
+        benchC1,
+        [{ weight: 75, reps: 8, rir: 2 }],
+        [{ weight: 75, reps: 12, rir: 2 }],
+    );
+    assert.ok(overshootSet2.weight > 75, `expected weight bump > 75 kg, got ${overshootSet2.weight}`);
+
+    // Unweighted AMRAP (weight: null, isAmrap: true) holds weight and uncaps reps
+    const openAmrap = recommendSet(
+        { weight: null, reps: 5, rir: 1, bodyweight: false, unit: "lb", isAmrap: true },
+        [{ weight: 170, reps: 10, rir: 2 }],
+    );
+    assert.equal(openAmrap.weight, 170);
+    assert.equal(openAmrap.reps, 11);
+
+    // Recommendations never exceed the 2000 weight validation cap
+    const maxLoaded = recommendSet(squatA, [{ weight: 2000, reps: 10, rir: 2 }]);
+    assert.ok(maxLoaded.weight <= 2000);
+    const chins = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, unit: "lb" };
+    const maxBw = recommendSet(chins, [{ weight: 2000, reps: 10, rir: 2 }]);
+    assert.ok(maxBw.weight <= 2000);
+
+    // Weighted bodyweight overload falls back to known-good prior added weight instead of over-dropping
+    const bwRecovery = recommendSet(
+        chins,
+        [{ weight: 25, reps: 10, rir: 2 }],
+        [{ weight: 30, reps: 5, rir: 0 }],
+    );
+    assert.equal(bwRecovery.weight, 25);
+    assert.equal(bwRecovery.reps, 6);
+});

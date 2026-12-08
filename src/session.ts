@@ -136,7 +136,7 @@ export function getCarryForwardWeight(
     const formatCarried = (item: LoggedSet): string => {
         const srcUnit = item.unit ?? weightUnit(item.exercise);
         if (srcUnit === destUnit || item.weight === 0) return formatWeight(item.weight);
-        const converted = Math.round(convertWeight(item.weight, srcUnit, destUnit) * 2) / 2;
+        const converted = Math.max(0.5, Math.round(convertWeight(item.weight, srcUnit, destUnit) * 2) / 2);
         return formatWeight(converted);
     };
     const recentToday = sessionSets
@@ -155,17 +155,18 @@ export function getExerciseTopE1rm(
     sets: readonly LoggedSet[],
     exerciseName: string,
     knownBodyweight = false,
+    fallbackUnit?: WeightUnit,
 ): { value: number; unit: WeightUnit } | null {
     if (knownBodyweight) return null;
     const working = sets.filter(set => !set.warmup);
     if (working.length === 0) return null;
     if (working.some(set => set.bodyweight === true || set.weight === 0)) return null;
 
-    const unit = working[0]?.unit ?? weightUnit(exerciseName);
+    const unit = working[0]?.unit ?? fallbackUnit ?? weightUnit(exerciseName);
     let top = 0;
     for (const set of working) {
         if (set.weight <= 0) continue;
-        const srcUnit = set.unit ?? weightUnit(set.exercise);
+        const srcUnit = set.unit ?? fallbackUnit ?? weightUnit(set.exercise);
         const normalizedWeight = srcUnit === unit ? set.weight : convertWeight(set.weight, srcUnit, unit);
         const estimated = estimateOneRepMax({ weight: normalizedWeight, reps: set.reps, rir: set.rir });
         if (estimated !== null && estimated > top) top = estimated;
@@ -174,10 +175,10 @@ export function getExerciseTopE1rm(
     return { value: Math.round(top), unit };
 }
 
-export function formatSetSummary(set: LoggedSet, fallbackUnit?: WeightUnit): string {
+export function formatSetSummary(set: LoggedSet, fallbackUnit?: WeightUnit, knownBodyweight = false): string {
     if (set.weight === 0) return `BW × ${set.reps}`;
     const unit = set.unit ?? fallbackUnit ?? weightUnit(set.exercise);
-    if (set.bodyweight) return `BW + ${formatWeight(set.weight)} ${unit} × ${set.reps}`;
+    if (set.bodyweight || knownBodyweight) return `BW + ${formatWeight(set.weight)} ${unit} × ${set.reps}`;
     return `${formatWeight(set.weight)} ${unit} × ${set.reps}`;
 }
 

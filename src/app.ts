@@ -175,7 +175,7 @@ class FitnessTracker {
     private sessionConfirm: "finish" | "cancel" | null = null;
     private pendingDeleteId: string | null = null;
     private readonly openHistoryIds = new Set<string>();
-    private readonly reopenedSets = new Map<string, LoggedSet>();
+    private readonly editingSetIds = new Set<string>();
     private readonly navHandlers: Array<[HTMLButtonElement, () => void]> = [];
     private noticeTimeout: number | undefined;
     private noticeFrame: number | undefined;
@@ -326,9 +326,6 @@ class FitnessTracker {
         for (const set of session.sets) {
             if (set.loggedAt > latest) latest = set.loggedAt;
         }
-        for (const set of this.reopenedSets.values()) {
-            if (set.loggedAt > latest) latest = set.loggedAt;
-        }
         return latest;
     }
 
@@ -413,11 +410,12 @@ class FitnessTracker {
 
         const nextActiveId = this.log.active?.id ?? null;
         if (prevActiveId !== nextActiveId) {
-            this.reopenedSets.clear();
+            this.editingSetIds.clear();
             this.reconcileRestNotification(this.log.active);
         } else if (this.log.active) {
-            for (const set of this.log.active.sets) {
-                this.reopenedSets.delete(set.setId);
+            const validIds = new Set(this.log.active.sets.map(set => set.setId));
+            for (const id of [...this.editingSetIds]) {
+                if (!validIds.has(id)) this.editingSetIds.delete(id);
             }
             const last = this.getLastLoggedAt(this.log.active);
             if (last !== this.restNotifiedAt) {
@@ -658,7 +656,7 @@ class FitnessTracker {
         };
         const status = this.commitLog({ ...this.log, active: nextActive });
         if (status === "conflict" || status === "aborted") return;
-        this.reopenedSets.clear();
+        this.editingSetIds.clear();
         this.sessionConfirm = null;
         this.restControlsOpen = false;
         this.restNotifiedAt = 0;
@@ -671,6 +669,7 @@ class FitnessTracker {
         const session = this.log.active;
         if (!session) return;
         this.flushDraftSave();
+        if (this.log.active !== session) return;
         const matched = matchesProgram(session, this.program, this.plans);
         const plan = matched ? this.plans[session.dayIndex] : undefined;
         const total = plan?.reduce((sum, exercise) => sum + exercise.sets.length, 0) ?? 0;
@@ -693,7 +692,9 @@ class FitnessTracker {
         const session = this.log.active;
         if (!session) return;
         this.flushDraftSave();
-        if (session.sets.length === 0) {
+        if (this.log.active !== session) return;
+        const hasDrafts = Object.keys(session.drafts).length > 0;
+        if (session.sets.length === 0 && !hasDrafts) {
             this.completeWorkout(false, "Workout canceled.");
             return;
         }
@@ -724,7 +725,7 @@ class FitnessTracker {
         const status = this.commitLog({ active: null, history: nextHistory }, successMessage);
         if (status === "conflict" || status === "aborted") return;
 
-        this.reopenedSets.clear();
+        this.editingSetIds.clear();
         this.sessionConfirm = null;
         this.restControlsOpen = false;
         this.restNotifiedAt = 0;
@@ -822,9 +823,10 @@ class FitnessTracker {
             node("span", "session-set-count", `${loggedCount}/${allSets} sets`),
         );
         const sessionActions = node("div", "session-actions");
+        const cancelNeedsConfirm = session.sets.length > 0 || Object.keys(session.drafts).length > 0;
         const cancelBtn = button("Cancel", "outline danger cancel-workout", () => this.requestCancelWorkout(), "x");
         cancelBtn.setAttribute("aria-label", "Cancel workout");
-        if (session.sets.length > 0) cancelBtn.setAttribute("aria-expanded", String(this.sessionConfirm === "cancel"));
+        if (cancelNeedsConfirm) cancelBtn.setAttribute("aria-expanded", String(this.sessionConfirm === "cancel"));
         const finishBtn = button("Finish", "outline finish", () => this.requestFinishWorkout(), "check");
         finishBtn.setAttribute("aria-expanded", String(this.sessionConfirm === "finish"));
         sessionActions.append(cancelBtn, finishBtn);
@@ -835,7 +837,9 @@ class FitnessTracker {
             const bar = node("section", "card confirm-bar");
             bar.setAttribute("role", "region");
             bar.setAttribute("aria-label", "Cancel workout confirmation");
-            const copy = `Cancel this workout? ${loggedCount} logged ${loggedCount === 1 ? "set" : "sets"} will be discarded.`;
+            const copy = loggedCount > 0
+                ? `Cancel this workout? ${loggedCount} logged ${loggedCount === 1 ? "set" : "sets"} will be discarded.`
+                : "Cancel this workout? Your entered drafts will be discarded.";
             const actions = node("div", "inline-actions");
             const keepGoing = () => {
                 this.sessionConfirm = null;
@@ -1068,6 +1072,7 @@ class FitnessTracker {
                     `Applied target to set ${set.number}.`,
                 );
                 if (status === "conflict" || status === "aborted") return;
+                this.sessionConfirm = null;
                 this.render();
                 const logBtn = document.getElementById(`${set.id}-log`);
                 logBtn?.closest(".set-row")?.scrollIntoView({ block: "nearest" });
@@ -1077,7 +1082,7 @@ class FitnessTracker {
         return card;
     }
 
-    private reopenLoggedSet(
+    private beginEditSet(
         set: PlannedSet,
         session: ActiveWorkout,
         values: DraftValues,
@@ -1085,20 +1090,17 @@ class FitnessTracker {
     ): void {
         this.flushDraftSave();
         if (this.log.active !== session) return;
-        const existing = session.sets.find(item => item.setId === set.id);
         const nextActive: ActiveWorkout = {
             ...session,
-            sets: session.sets.filter(item => item.setId !== set.id),
             drafts: { ...session.drafts, [set.id]: { ...values } },
         };
         const status = this.commitLog(
             { ...this.log, active: nextActive },
-            `Set ${set.number} reopened.`,
+            `Editing set ${set.number}.`,
         );
         if (status === "conflict" || status === "aborted") return;
-        if (existing) {
-            this.reopenedSets.set(set.id, existing);
-        }
+        this.editingSetIds.add(set.id);
+        this.sessionConfirm = null;
         this.render();
         const targetEl = document.getElementById(`${set.id}-${focusField}`);
         if (targetEl instanceof HTMLInputElement) {
@@ -1109,19 +1111,38 @@ class FitnessTracker {
         }
     }
 
-    private cancelReopenedSet(set: PlannedSet, session: ActiveWorkout): void {
-        const original = this.reopenedSets.get(set.id);
-        if (!original) return;
+    private cancelEditSet(set: PlannedSet, session: ActiveWorkout): void {
+        this.flushDraftSave();
+        if (this.log.active !== session) return;
+        if (set.id in session.drafts) {
+            const nextDrafts = { ...session.drafts };
+            delete nextDrafts[set.id];
+            const status = this.commitLog(
+                { ...this.log, active: { ...session, drafts: nextDrafts } },
+                `Kept set ${set.number}.`,
+            );
+            if (status === "conflict" || status === "aborted") return;
+        } else {
+            this.announce(`Kept set ${set.number}.`);
+        }
+        this.editingSetIds.delete(set.id);
+        this.render();
+        document.getElementById(`${set.id}-log`)?.focus({ preventScroll: true });
+    }
+
+    private unlogSet(set: PlannedSet, session: ActiveWorkout): void {
+        this.flushDraftSave();
         if (this.log.active !== session) return;
         const nextDrafts = { ...session.drafts };
         delete nextDrafts[set.id];
-        const nextSets = [...session.sets.filter(item => item.setId !== set.id), original];
+        const nextSets = session.sets.filter(item => item.setId !== set.id);
         const status = this.commitLog(
             { ...this.log, active: { ...session, sets: nextSets, drafts: nextDrafts } },
-            `Kept set ${set.number}.`,
+            `Set ${set.number} removed.`,
         );
         if (status === "conflict" || status === "aborted") return;
-        this.reopenedSets.delete(set.id);
+        this.editingSetIds.delete(set.id);
+        this.sessionConfirm = null;
         this.render();
         document.getElementById(`${set.id}-log`)?.focus({ preventScroll: true });
     }
@@ -1135,8 +1156,9 @@ class FitnessTracker {
         isNext: boolean,
         recommendedWeight: number | null,
     ): HTMLElement {
-        const reopened = !logged ? this.reopenedSets.get(set.id) : undefined;
-        const row = node("div", `set-grid set-row${logged ? " is-logged" : isNext ? " is-next" : ""}`);
+        const isEditing = Boolean(logged) && this.editingSetIds.has(set.id);
+        const isReadOnly = Boolean(logged) && !isEditing;
+        const row = node("div", `set-grid set-row${isReadOnly ? " is-logged" : isNext || isEditing ? " is-next" : ""}`);
         row.setAttribute("role", "group");
         row.setAttribute("aria-label", `Set ${set.number}`);
 
@@ -1150,7 +1172,7 @@ class FitnessTracker {
             const summaryLine = node("span", "prev-summary");
             summaryLine.append(
                 node("span", "prev-prefix", "Prev "),
-                document.createTextNode(formatSetSummary(previous, exercise.unit)),
+                document.createTextNode(formatSetSummary(previous, exercise.unit, set.bodyweight)),
             );
             last.append(
                 summaryLine,
@@ -1163,15 +1185,20 @@ class FitnessTracker {
 
         const carryWeight = getCarryForwardWeight(set, exercise.name, session.sets, previous, exercise.unit);
         const savedDraft = session.drafts[set.id];
-        const values: DraftValues = logged
+        const loggedValues: DraftValues | null = logged
             ? {
                 weight: formatWeight(logged.weight),
                 reps: String(logged.reps),
                 rir: logged.rir === null ? "" : String(logged.rir),
             }
+            : null;
+        const values: DraftValues = isReadOnly && loggedValues
+            ? loggedValues
             : savedDraft
                 ? { ...savedDraft }
-                : { weight: carryWeight, reps: String(set.reps), rir: "" };
+                : loggedValues
+                    ? { ...loggedValues }
+                    : { weight: carryWeight, reps: String(set.reps), rir: "" };
 
         row.append(number, last);
 
@@ -1232,16 +1259,16 @@ class FitnessTracker {
             input.id = `${set.id}-${spec.key}`;
             input.setAttribute("aria-label", `Set ${set.number} ${spec.ariaLabel}`);
             input.value = values[spec.key];
-            input.readOnly = Boolean(logged);
+            input.readOnly = isReadOnly;
             input.placeholder = spec.placeholder;
             inputs[spec.key] = input;
 
-            if (logged) {
-                input.addEventListener("click", () => this.reopenLoggedSet(set, session, values, spec.key));
+            if (isReadOnly) {
+                input.addEventListener("click", () => this.beginEditSet(set, session, values, spec.key));
                 input.addEventListener("keydown", event => {
                     if (event.key !== "Enter" && event.key !== " ") return;
                     event.preventDefault();
-                    this.reopenLoggedSet(set, session, values, spec.key);
+                    this.beginEditSet(set, session, values, spec.key);
                 });
             } else {
                 input.addEventListener("focus", () => {
@@ -1255,9 +1282,9 @@ class FitnessTracker {
                 });
                 input.addEventListener("blur", () => this.flushDraftSave());
                 input.addEventListener("keydown", event => {
-                    if (event.key === "Escape" && reopened) {
+                    if (event.key === "Escape" && isEditing) {
                         event.preventDefault();
-                        this.cancelReopenedSet(set, session);
+                        this.cancelEditSet(set, session);
                         return;
                     }
                     if (event.key !== "Enter") return;
@@ -1274,8 +1301,8 @@ class FitnessTracker {
 
         const toggle = button("", "log-set", () => {
             if (this.log.active !== session) return;
-            if (logged) {
-                this.reopenLoggedSet(set, session, values, "log");
+            if (isReadOnly) {
+                this.beginEditSet(set, session, values, "log");
                 return;
             }
             if (inputs.weight?.validity.badInput) {
@@ -1329,8 +1356,7 @@ class FitnessTracker {
                 return;
             }
 
-            const originalReopened = this.reopenedSets.get(set.id);
-            const loggedAt = originalReopened ? originalReopened.loggedAt : Date.now();
+            const loggedAt = logged ? logged.loggedAt : Date.now();
             const loggedEntry: LoggedSet = {
                 ...performance,
                 exercise: exercise.name,
@@ -1348,21 +1374,25 @@ class FitnessTracker {
 
             const status = this.commitLog(
                 { ...this.log, active: nextActive },
-                originalReopened ? `Set ${set.number} updated.` : `Set ${set.number} logged.`,
+                isEditing ? `Set ${set.number} updated.` : `Set ${set.number} logged.`,
             );
             if (status === "conflict" || status === "aborted") return;
-            this.reopenedSets.delete(set.id);
+            this.editingSetIds.delete(set.id);
+            this.sessionConfirm = null;
             this.render();
             document.getElementById(`${set.id}-log`)?.focus({ preventScroll: true });
         }, "check");
         toggle.id = `${set.id}-log`;
-        toggle.setAttribute("aria-label", `${logged ? "Edit" : "Log"} set ${set.number}`);
-        toggle.setAttribute("aria-pressed", String(Boolean(logged)));
+        toggle.setAttribute("aria-label", `${isReadOnly ? "Edit" : isEditing ? "Save" : "Log"} set ${set.number}`);
+        toggle.setAttribute("aria-pressed", String(isReadOnly));
         row.append(toggle);
 
-        if (reopened) {
+        if (isEditing) {
             const editActions = node("div", "set-edit-actions");
-            editActions.append(button("Cancel edit", "outline compact-btn", () => this.cancelReopenedSet(set, session)));
+            editActions.append(
+                button("Unlog", "outline danger compact-btn", () => this.unlogSet(set, session)),
+                button("Cancel edit", "outline compact-btn", () => this.cancelEditSet(set, session)),
+            );
             row.append(editActions);
         }
 
@@ -1406,16 +1436,31 @@ class FitnessTracker {
                 return;
             }
             const merged = mergeWorkoutHistory(this.log.history, parsed.history);
-            if (merged.added === 0) {
-                this.announce("All workouts in that file are already in your History.");
+            const restoreActive = Boolean(parsed.active && !this.log.active);
+            if (merged.added === 0 && !restoreActive) {
+                this.announce(parsed.active && this.log.active
+                    ? "All completed workouts are already in History. Finish or cancel your current workout to import an active session."
+                    : "All workouts in that file are already in your History.");
                 return;
             }
+            const nextActive = restoreActive ? parsed.active : this.log.active;
+            const message = merged.added > 0 && restoreActive
+                ? `Imported ${merged.added} ${merged.added === 1 ? "workout" : "workouts"} and restored your active workout.`
+                : restoreActive
+                    ? "Restored active workout from backup."
+                    : `Imported ${merged.added} ${merged.added === 1 ? "workout" : "workouts"} into History.`;
             const status = this.commitLog(
-                { ...this.log, history: merged.history },
-                `Imported ${merged.added} ${merged.added === 1 ? "workout" : "workouts"} into History.`,
+                { active: nextActive, history: merged.history },
+                message,
                 false,
             );
             if (status !== "saved") return;
+            if (restoreActive && nextActive) {
+                if (this.plans[nextActive.dayIndex]) {
+                    this.dayIndex = nextActive.dayIndex;
+                }
+                this.reconcileRestNotification(nextActive);
+            }
             this.render();
         } catch {
             this.announce("Could not read that backup file.");
@@ -1527,7 +1572,8 @@ class FitnessTracker {
                 const detailHead = node("div", "history-detail-head");
                 detailHead.append(node("h3", "", name));
                 const knownBodyweight = this.bodyweightExerciseKeys.has(exerciseKey(name));
-                const topE1rm = getExerciseTopE1rm(sets, name, knownBodyweight);
+                const explicitUnit = this.explicitUnits.get(exerciseKey(name));
+                const topE1rm = getExerciseTopE1rm(sets, name, knownBodyweight, explicitUnit);
                 if (topE1rm) {
                     detailHead.append(node("span", "history-e1rm", `e1RM ${formatWeight(topE1rm.value)} ${topE1rm.unit}`));
                 }
@@ -1536,7 +1582,7 @@ class FitnessTracker {
                     const row = node("div", "history-set");
                     row.append(
                         node("span", "", `Set ${set.number}${set.warmup ? " · Warm-up" : ""}`),
-                        node("strong", "", formatSetSummary(set)),
+                        node("strong", "", formatSetSummary(set, explicitUnit, knownBodyweight)),
                         node("span", "", set.rir === null ? "RIR —" : `${set.rir} RIR`),
                     );
                     detail.append(row);

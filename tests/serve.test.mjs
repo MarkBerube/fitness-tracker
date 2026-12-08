@@ -48,6 +48,11 @@ test("dev server serves GET/HEAD with CSP/security headers and rejects bad paths
         assert.ok(Number(head.headers["content-length"]) > 0);
         assert.equal(head.body, "");
 
+        const png = await rawRequest(port, "/apple-touch-icon.png", "HEAD");
+        assert.equal(png.status, 200);
+        assert.equal(png.headers["content-type"], "image/png");
+        assert.ok(Number(png.headers["content-length"]) > 0);
+
         const post = await rawRequest(port, "/", "POST");
         assert.equal(post.status, 405);
         assert.equal(post.headers.allow, "GET, HEAD");

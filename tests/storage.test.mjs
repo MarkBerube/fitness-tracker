@@ -50,11 +50,23 @@ test("loadStoredLog handles empty, valid, corrupted JSON, structurally corrupted
     assert.equal(valid.raw, validRaw);
 
     const corruptedStorage = createMemoryStorage({ [STORAGE_KEY]: "{not-valid-json" });
+    let backupWrites = 0;
+    const origSetItem = corruptedStorage.setItem;
+    corruptedStorage.setItem = (key, value) => {
+        if (key === CORRUPTED_BACKUP_KEY) backupWrites += 1;
+        origSetItem(key, value);
+    };
     const corrupted = loadStoredLog(corruptedStorage);
     assert.equal(corrupted.status, "corrupted");
     assert.equal(corrupted.backedUp, true);
     assert.equal(corruptedStorage.getItem(CORRUPTED_BACKUP_KEY), "{not-valid-json");
     assert.equal(corruptedStorage.getItem(STORAGE_KEY), "{not-valid-json");
+    assert.equal(backupWrites, 1);
+    // Repeated reads of the same corrupted raw value do not rewrite backup redundantly
+    const corruptedAgain = loadStoredLog(corruptedStorage);
+    assert.equal(corruptedAgain.status, "corrupted");
+    assert.equal(corruptedAgain.backedUp, true);
+    assert.equal(backupWrites, 1);
 
     const nonObjectStorage = createMemoryStorage({ [STORAGE_KEY]: '"just a string"' });
     const nonObject = loadStoredLog(nonObjectStorage);
@@ -277,5 +289,29 @@ test("parseBackupImport validates size, JSON syntax, backup structure, empty his
         assert.equal(valid.history.length, 1);
         assert.equal(valid.history[0].sets.length, 1);
         assert.equal(valid.history[0].sets[0].weight, 105);
+        assert.equal(valid.active, null);
+    }
+
+    const activeOnly = parseBackupImport(JSON.stringify({
+        active: {
+            id: "act-1",
+            dayIndex: 0,
+            name: "Day 1",
+            program: "P1",
+            startedAt: 100,
+            finishedAt: null,
+            exerciseIndex: 0,
+            drafts: {},
+            sets: [
+                { exercise: "Squat", setId: "day0-workout0-set0", number: 1, warmup: false, loggedAt: 110, weight: 100, reps: 5, rir: 2 },
+            ],
+        },
+        history: [],
+    }));
+    assert.equal(activeOnly.ok, true);
+    if (activeOnly.ok) {
+        assert.equal(activeOnly.history.length, 0);
+        assert.equal(activeOnly.active?.id, "act-1");
+        assert.equal(activeOnly.active?.sets.length, 1);
     }
 });

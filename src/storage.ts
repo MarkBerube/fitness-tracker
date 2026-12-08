@@ -5,7 +5,7 @@ import {
     type TrainingMax,
     type WorkoutProgram,
 } from "./core.js";
-import { parseWorkoutLogData, type WorkoutLog, type WorkoutSession } from "./workout-log.js";
+import { parseWorkoutLogData, type ActiveWorkout, type WorkoutLog, type WorkoutSession } from "./workout-log.js";
 
 export const STORAGE_KEY = "fitness-tracker-v10-workout-log-v1";
 export const CORRUPTED_BACKUP_KEY = `${STORAGE_KEY}:corrupted-backup`;
@@ -59,7 +59,7 @@ export type BootResolution =
     };
 
 export type BackupImportResult =
-    | { ok: true; history: WorkoutSession[] }
+    | { ok: true; history: WorkoutSession[]; active: ActiveWorkout | null }
     | { ok: false; reason: "too_large" | "invalid_json" | "invalid_format" | "empty"; message: string };
 
 export function getBrowserStorage(): StorageLike | null {
@@ -72,6 +72,7 @@ export function getBrowserStorage(): StorageLike | null {
 
 function backupCorruptedRaw(storage: StorageLike, raw: string): boolean {
     try {
+        if (storage.getItem(CORRUPTED_BACKUP_KEY) === raw) return true;
         storage.setItem(CORRUPTED_BACKUP_KEY, raw);
         return true;
     } catch {
@@ -328,13 +329,13 @@ export function parseBackupImport(text: string, maxBytes = MAX_BACKUP_IMPORT_BYT
     }
 
     const log = parseWorkoutLogData(parsedJson);
-    if (log.history.length === 0) {
+    if (log.history.length === 0 && !log.active) {
         return {
             ok: false,
             reason: "empty",
-            message: "No completed workouts found in that backup file.",
+            message: "No workouts found in that backup file.",
         };
     }
 
-    return { ok: true, history: log.history };
+    return { ok: true, history: log.history, active: log.active };
 }
