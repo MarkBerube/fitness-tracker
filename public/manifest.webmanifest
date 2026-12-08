@@ -4,8 +4,8 @@
   "description": "Log workouts and get personalized strength targets from your sets.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f7f5f2",
-  "theme_color": "#f7f5f2",
+  "background_color": "#121110",
+  "theme_color": "#121110",
   "icons": [
     {
       "src": "/icon.svg",
