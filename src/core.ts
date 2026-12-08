@@ -17,7 +17,9 @@ export type ProgramSet = WorkoutSet | SectionMarker;
 export interface WorkoutExercise {
     exerciseName: string;
     bodyweight?: boolean;
+    loadable?: boolean;
     unit?: WeightUnit;
+    increment?: number;
     sets: ProgramSet[];
 }
 
@@ -79,7 +81,9 @@ function isWorkoutExercise(value: unknown): value is WorkoutExercise {
     return isRecord(value)
         && isNonEmptyString(value.exerciseName)
         && (value.bodyweight === undefined || typeof value.bodyweight === "boolean")
+        && (value.loadable === undefined || typeof value.loadable === "boolean")
         && (value.unit === undefined || isWeightUnit(value.unit))
+        && (value.increment === undefined || (typeof value.increment === "number" && Number.isFinite(value.increment) && value.increment > 0 && value.increment <= 100))
         && Array.isArray(value.sets)
         && value.sets.every(isProgramSet);
 }

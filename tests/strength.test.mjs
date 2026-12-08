@@ -47,11 +47,14 @@ test("adjusts the load up or down when the last weight cannot support the desire
 test("changes loaded reps at the same weight using completed working sets", () => {
     const easy = recommendSet(target, [{ weight: 100, reps: 5, rir: 4 }]);
     assert.deepEqual([easy.weight, easy.reps, easy.samplesFromHistory], [100, 7, 1]);
+    // After a 0-RIR failure set followed by an unrated set, fatigue reduces load/reps safely
     const today = recommendSet(target, [{ weight: 100, reps: 5, rir: 4 }], [
         { weight: 100, reps: 5, rir: null },
         { weight: 100, reps: 5, rir: 0 },
     ]);
-    assert.deepEqual([today.weight, today.reps, today.samplesToday, today.samplesFromHistory], [100, 3, 1, 1]);
+    assert.equal(today.samplesToday, 1);
+    assert.equal(today.samplesFromHistory, 1);
+    assert.ok(today.weight < 100 || today.reps <= 3);
     const progressed = recommendSet(target, [{ weight: 100, reps: 7, rir: 2 }]);
     assert.ok(progressed.weight > 100);
 });
@@ -70,13 +73,13 @@ test("does not bump weight after hitting maxReps at 0 RIR when target is 2 RIR",
     assert.equal(failureSet.reps, 8);
 
     const readyToProgress = recommendSet(benchTarget, [{ weight: 80, reps: 10, rir: 2 }]);
-    assert.ok(readyToProgress.weight > 80);
-    assert.equal(readyToProgress.reps, 6);
+    assert.equal(readyToProgress.weight, 82.5);
+    assert.equal(readyToProgress.reps, 9);
 });
 
-test("multi-session progressive overload never regresses reps and cleanly bumps load after topping out", () => {
+test("multi-session progressive overload nudges +1 rep on same-RIR weeks, damps stalls, and bumps load with projected reps", () => {
     const benchTarget = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "kg" };
-    // Week 1: 7 reps -> Week 2: 8 reps -> Week 3: 9 reps (newest first)
+    // Week 1: 7 reps -> Week 2: 8 reps -> Week 3: 9 reps (newest first) -> nudges +1 rep to 10
     const midProgression = recommendSet(benchTarget, [
         { weight: 80, reps: 9, rir: 2 },
         { weight: 80, reps: 8, rir: 2 },
@@ -84,9 +87,18 @@ test("multi-session progressive overload never regresses reps and cleanly bumps 
         { weight: 80, reps: 6, rir: 2 },
     ]);
     assert.equal(midProgression.weight, 80);
-    assert.equal(midProgression.reps, 9);
+    assert.equal(midProgression.reps, 10);
 
-    // Week 4: topped out at 10 reps @ 2 RIR after prior weaker weeks
+    // 2 consecutive flat sessions -> stall damping holds 9 reps instead of nagging
+    const stalled = recommendSet(benchTarget, [
+        { weight: 80, reps: 9, rir: 2 },
+        { weight: 80, reps: 9, rir: 2 },
+    ]);
+    assert.equal(stalled.weight, 80);
+    assert.equal(stalled.reps, 9);
+    assert.match(stalled.explanation, /matching your last two/i);
+
+    // Week 4: topped out at 10 reps @ 2 RIR -> +5% cap bumps to 82.5 kg with coherent projected reps (9)
     const toppedOut = recommendSet(benchTarget, [
         { weight: 80, reps: 10, rir: 2 },
         { weight: 80, reps: 9, rir: 2 },
@@ -94,18 +106,18 @@ test("multi-session progressive overload never regresses reps and cleanly bumps 
         { weight: 80, reps: 7, rir: 2 },
         { weight: 80, reps: 6, rir: 2 },
     ]);
-    assert.ok(toppedOut.weight > 80 && toppedOut.weight <= 85, `expected conservative bump (82.5–85 kg), got ${toppedOut.weight}`);
-    assert.equal(toppedOut.reps, 6);
+    assert.equal(toppedOut.weight, 82.5);
+    assert.equal(toppedOut.reps, 9);
 
-    // Bodyweight multi-week progression also avoids regressive reps and bumps load when topping out
-    const chinTarget = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, unit: "lb" };
+    // Bodyweight multi-week progression nudges +1 rep and bumps +5 lb with BW_PRIOR projected reps (9)
+    const chinTarget = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, loadable: true, unit: "lb" };
     const bwProgress = recommendSet(chinTarget, [
         { weight: 0, reps: 9, rir: 2 },
         { weight: 0, reps: 8, rir: 2 },
         { weight: 0, reps: 7, rir: 2 },
     ]);
     assert.equal(bwProgress.weight, 0);
-    assert.equal(bwProgress.reps, 9);
+    assert.equal(bwProgress.reps, 10);
 
     const bwTopped = recommendSet(chinTarget, [
         { weight: 0, reps: 10, rir: 2 },
@@ -113,7 +125,7 @@ test("multi-session progressive overload never regresses reps and cleanly bumps 
         { weight: 0, reps: 8, rir: 2 },
     ]);
     assert.equal(bwTopped.weight, 5);
-    assert.equal(bwTopped.reps, 6);
+    assert.equal(bwTopped.reps, 9);
 });
 
 test("caps upward load jumps conservatively while still allowing larger downward deloads", () => {
@@ -135,19 +147,23 @@ test("caps upward load jumps conservatively while still allowing larger downward
     assert.equal(deload.rir, 4);
 });
 
-test("uses 5 lb increments for lb recommendations and realistic kg steps on light loads", () => {
+test("uses 5 lb increments for lb recommendations, expands reps on steep light jumps, and uses 1 kg steps on light kg loads", () => {
     const lightKg = { weight: null, reps: 10, maxReps: 15, rir: 2, bodyweight: false, unit: "kg" };
     const kgBump = recommendSet(lightKg, [{ weight: 8, reps: 15, rir: 2 }]);
     assert.equal(kgBump.weight, 9);
 
+    // 7.5 -> 10 lb (+33%) would crash reps below jumpFloor, so engine expands reps at 7.5 lb first
     const lightLb = { weight: null, reps: 10, maxReps: 15, rir: 2, bodyweight: false, unit: "lb" };
-    const lbBump = recommendSet(lightLb, [{ weight: 7.5, reps: 15, rir: 2 }]);
-    assert.equal(lbBump.weight, 10);
+    const lbExpanded = recommendSet(lightLb, [{ weight: 7.5, reps: 15, rir: 2 }]);
+    assert.equal(lbExpanded.weight, 7.5);
+    assert.equal(lbExpanded.reps, 16);
 
+    // Next session after 25 lb x 15 @ 3 RIR on 10-15 @ 2 RIR cleanly bumps to 30 lb (5 lb increment)
     const legExt = { weight: null, reps: 10, maxReps: 15, rir: 2, bodyweight: false, unit: "lb" };
-    const legExtBump = recommendSet(legExt, [], [{ weight: 25, reps: 15, rir: 3 }]);
+    const legExtBump = recommendSet(legExt, [{ weight: 25, reps: 15, rir: 3 }]);
     assert.equal(legExtBump.weight, 30);
     assert.equal(legExtBump.weight % 5, 0);
+    assert.equal(legExtBump.reps, 8);
 });
 
 test("holds prescribed weight and uncaps reps for fixed-weight and bodyweight AMRAP sets", () => {
@@ -169,18 +185,18 @@ test("uses reps in reserve to progress at the same added weight for bodyweight m
     assert.equal(bodyweight.reps, 7);
     const addedLoad = recommendSet(goal, [{ weight: 25, reps: 5, rir: 2 }, { weight: 0, reps: 12, rir: 3 }]);
     assert.equal(addedLoad.weight, 25);
-    assert.equal(addedLoad.reps, 5);
+    assert.equal(addedLoad.reps, 6);
 });
 
-test("reduces added weight on overloaded weighted bodyweight sets and adds weight when topping out", () => {
-    const chinTarget = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, unit: "lb" };
+test("reduces added weight on overloaded weighted bodyweight sets and adds weight with projected reps when topping out", () => {
+    const chinTarget = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, loadable: true, unit: "lb" };
     const tooHeavy = recommendSet(chinTarget, [{ weight: 25, reps: 4, rir: 0 }]);
     assert.ok(tooHeavy.weight < 25, `expected reduced added weight < 25, got ${tooHeavy.weight}`);
-    assert.equal(tooHeavy.reps, 6);
+    assert.ok(tooHeavy.reps >= 6 && tooHeavy.reps <= 10);
 
     const toppedOut = recommendSet(chinTarget, [{ weight: 0, reps: 10, rir: 2 }]);
     assert.equal(toppedOut.weight, 5);
-    assert.equal(toppedOut.reps, 6);
+    assert.equal(toppedOut.reps, 9);
 });
 
 test("anchors fresh Set 1 recommendations on peak prior session set instead of fatigued final set", () => {
@@ -202,9 +218,10 @@ test("anchors fresh Set 1 recommendations on peak prior session set instead of f
     assert.equal(prior.length, 1);
     assert.equal(prior[0].reps, 9);
 
+    // Same-RIR fresh Set 1 anchors on peak Set 1 (9) and nudges +1 rep to 10
     const rec = recommendSet(benchTarget, prior, []);
     assert.equal(rec.weight, 80);
-    assert.equal(rec.reps, 9);
+    assert.equal(rec.reps, 10);
 });
 
 test("normalizes mixed kg/lb history and today working sets without mutating stored sets", () => {
@@ -243,7 +260,7 @@ test("normalizes mixed kg/lb history and today working sets without mutating sto
     const benchTarget = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "kg" };
     const recKg = recommendSet(benchTarget, priorKg, []);
     assert.equal(recKg.weight, 81.5);
-    assert.equal(recKg.reps, 8);
+    assert.equal(recKg.reps, 9);
 
     const todayKg = getTodayWorkingSets([lbSet], "Barbell Bench Press", "kg");
     assert.equal(todayKg[0].unit, "kg");
@@ -364,33 +381,57 @@ test("returns cleanly to working load after a deload week for both loaded and we
 });
 
 test("matches rep-range anchor across alternating days like Pendulum Squat 6-10 vs 8-12", () => {
-    const squatDayA = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "lb" };
+    const squatDayA = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "lb", exerciseName: "Pendulum Squat" };
     // Day C (most recent): 185 x 10 @ 2, Day A (prior): 200 x 8 @ 2
     const recA = recommendSet(squatDayA, [
         { weight: 185, reps: 10, rir: 2 },
         { weight: 200, reps: 8, rir: 2 },
     ]);
     assert.equal(recA.weight, 200);
-    assert.equal(recA.reps, 8);
+    assert.equal(recA.reps, 9);
     assert.match(recA.explanation, /rep range/i);
+
+    // Topped-out Day A (220 x 10 @ 2) followed by Day C (190 x 11 @ 2) does not regress to 200 on Cycle 2 Day A
+    const squatC2A = { weight: null, reps: 6, maxReps: 10, rir: 1, bodyweight: false, unit: "lb", exerciseName: "Pendulum Squat", repBand: "6-10" };
+    const recC2A = recommendSet(squatC2A, [
+        { weight: 190, reps: 11, rir: 2, repBand: "8-12" },
+        { weight: 220, reps: 10, rir: 2, repBand: "6-10" },
+    ]);
+    assert.ok(recC2A.weight >= 225, `expected progression >= 225 lb on Day A, got ${recC2A.weight}`);
 });
 
-test("floors load on slightly overloaded sets instead of rounding back up to the same weight", () => {
+test("prevents light-isolation 5 lb yo-yoing via rep expansion and 0.13 step-down hysteresis", () => {
     const latRaise = { weight: null, reps: 12, maxReps: 20, rir: 2, bodyweight: false, unit: "lb" };
-    const rec = recommendSet(latRaise, [{ weight: 20, reps: 10, rir: 2 }]);
-    assert.equal(rec.weight, 15);
-    assert.equal(rec.reps, 12);
-    assert.match(rec.explanation, /reduced load/i);
+
+    // 15 lb x 20 @ 2 RIR expands reps instead of prematurely jumping +33% to 20 lb
+    const expanded = recommendSet(latRaise, [{ weight: 15, reps: 20, rir: 2 }]);
+    assert.equal(expanded.weight, 15);
+    assert.equal(expanded.reps, 21);
+
+    // Once 15 lb reaches 24 @ 2 RIR, 20 lb lands at jumpFloor (10 reps) cleanly
+    const stepped = recommendSet(latRaise, [{ weight: 15, reps: 24, rir: 2 }]);
+    assert.equal(stepped.weight, 20);
+    assert.equal(stepped.reps, 10);
+
+    // 20 lb x 10 @ 2 RIR holds 20 lb (climbing to 11) instead of yo-yoing -25% back to 15 lb
+    const held = recommendSet(latRaise, [{ weight: 20, reps: 10, rir: 2 }]);
+    assert.equal(held.weight, 20);
+    assert.equal(held.reps, 11);
+
+    // Genuinely overloaded 20 lb x 6 @ 2 RIR drops cleanly to 15 lb with re-projected reps (not 12!)
+    const dropped = recommendSet(latRaise, [{ weight: 20, reps: 6, rir: 2 }]);
+    assert.equal(dropped.weight, 15);
+    assert.ok(dropped.reps >= 17 && dropped.reps <= 20, `expected projected reps ~19, got ${dropped.reps}`);
 });
 
 test("adjusts reps on capped load jumps, mid-session overshoots, unweighted AMRAPs, max-weight cap, and weighted BW recovery", () => {
-    // High-rep to low-rep shift capped at +7.5% does not sandbag at target.reps
+    // High-rep to low-rep shift uses +10% miscalibration escape valve and avoids sandbagging at target.reps
     const squatA = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "lb" };
     const cappedShift = recommendSet(squatA, [{ weight: 100, reps: 20, rir: 2 }]);
-    assert.equal(cappedShift.weight, 105);
+    assert.equal(cappedShift.weight, 110);
     assert.equal(cappedShift.reps, 10);
 
-    // Mid-session Set 1 overshoot (> maxReps) steps up load for Set 2 despite lighter prior history
+    // Mid-session Set 1 unambiguous overshoot (>= maxReps + 2) steps up load for Set 2
     const benchC1 = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "kg" };
     const overshootSet2 = recommendSet(
         benchC1,
@@ -410,16 +451,111 @@ test("adjusts reps on capped load jumps, mid-session overshoots, unweighted AMRA
     // Recommendations never exceed the 2000 weight validation cap
     const maxLoaded = recommendSet(squatA, [{ weight: 2000, reps: 10, rir: 2 }]);
     assert.ok(maxLoaded.weight <= 2000);
-    const chins = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, unit: "lb" };
+    const chins = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, loadable: true, unit: "lb" };
     const maxBw = recommendSet(chins, [{ weight: 2000, reps: 10, rir: 2 }]);
     assert.ok(maxBw.weight <= 2000);
 
-    // Weighted bodyweight overload falls back to known-good prior added weight instead of over-dropping
+    // Weighted bodyweight failure overload (+30 x 5 @ 0 RIR) drops added load enough to land back in 6-10 @ 2 RIR
     const bwRecovery = recommendSet(
         chins,
         [{ weight: 25, reps: 10, rir: 2 }],
         [{ weight: 30, reps: 5, rir: 0 }],
     );
-    assert.equal(bwRecovery.weight, 25);
-    assert.equal(bwRecovery.reps, 6);
+    assert.ok(bwRecovery.weight < 25, `expected realistic added-load reduction below 25 lb, got ${bwRecovery.weight}`);
+    assert.ok(bwRecovery.reps >= 6 && bwRecovery.reps <= 10, `expected reps in 6-10, got ${bwRecovery.reps}`);
+});
+
+test("handles pure core bodyweight without forcing +5 lb or clamping fatigued sets up to minReps", () => {
+    const abWheel = { weight: 0, reps: 6, maxReps: 10, rir: 2, bodyweight: true, loadable: false, unit: "lb" };
+    const progressed = recommendSet(abWheel, [{ weight: 0, reps: 10, rir: 2 }]);
+    assert.equal(progressed.weight, 0);
+    assert.equal(progressed.reps, 11);
+
+    const legRaise = { weight: 0, reps: 8, maxReps: 12, rir: 1, bodyweight: true, loadable: false, unit: "lb" };
+    const fatigued = recommendSet(legRaise, [], [{ weight: 0, reps: 7, rir: 1 }]);
+    assert.equal(fatigued.weight, 0);
+    assert.ok(fatigued.reps <= 7, `expected fatigued rep target <= 7, got ${fatigued.reps}`);
+});
+
+test("maintains mid-session load stability across Cycle 3 RIR drops, 1-rep misses, 5/3/1 ramps, and deloads", () => {
+    // Cycle 3 Bench: Set 2 hits 80 x 10 @ 1 RIR -> Set 3 (0 RIR) must NOT bump load on final failure set
+    const benchC3S3 = { weight: null, reps: 6, maxReps: 10, rir: 0, bodyweight: false, unit: "kg" };
+    const c3Hold = recommendSet(benchC3S3, [], [{ weight: 80, reps: 10, rir: 1 }]);
+    assert.equal(c3Hold.weight, 80);
+    assert.equal(c3Hold.reps, 10);
+
+    // Cycle 3 Bench: Set 2 fatigued to 80 x 7 @ 1 RIR -> Set 3 (0 RIR) holds 7 (does not hallucinate 8)
+    const c3Fatigued = recommendSet(benchC3S3, [], [{ weight: 80, reps: 7, rir: 1 }]);
+    assert.equal(c3Fatigued.weight, 80);
+    assert.equal(c3Fatigued.reps, 7);
+
+    // Option B: 1-rep barbell miss (85 x 5 @ 1 RIR on 6-10) holds 85 kg instead of stripping plates
+    const benchC2 = { weight: null, reps: 6, maxReps: 10, rir: 1, bodyweight: false, unit: "kg" };
+    const oneRepMiss = recommendSet(benchC2, [], [{ weight: 85, reps: 5, rir: 1 }]);
+    assert.equal(oneRepMiss.weight, 85);
+
+    // 2-rep barbell miss (85 x 4 @ 1 RIR on 6-10) drops cleanly with re-projected reps
+    const twoRepMiss = recommendSet(benchC2, [], [{ weight: 85, reps: 4, rir: 1 }]);
+    assert.ok(twoRepMiss.weight < 85);
+    assert.ok(twoRepMiss.reps >= 6);
+
+    // 5/3/1 ramping: 75% x 5 @ 4 RIR ramp set does NOT cap 85% 5+ AMRAP target
+    const amrap531 = { weight: 170, reps: 5, rir: 1, bodyweight: false, unit: "lb", isAmrap: true };
+    const rampTest = recommendSet(
+        amrap531,
+        [{ weight: 170, reps: 9, rir: 1 }],
+        [{ weight: 150, reps: 5, rir: 4 }],
+    );
+    assert.equal(rampTest.weight, 170);
+    assert.ok(rampTest.reps >= 8, `expected AMRAP >= 8 unaffected by 4-RIR ramp, got ${rampTest.reps}`);
+
+    // Deload Set 1 (-10% cap) & Deload Set 2 continuity (4 RIR -> 3 RIR holds Set 1 deload weight)
+    const deloadSquat1 = { weight: null, reps: 6, maxReps: 10, rir: 4, bodyweight: false, unit: "lb", isDeload: true, exerciseName: "Pendulum Squat" };
+    const dl1 = recommendSet(deloadSquat1, [{ weight: 220, reps: 9, rir: 1 }]);
+    assert.ok(dl1.weight <= 200 && dl1.weight >= 190, `expected ~10% deload drop (195-200 lb), got ${dl1.weight}`);
+
+    const deloadSquat2 = { ...deloadSquat1, rir: 3 };
+    const dl2 = recommendSet(deloadSquat2, [{ weight: 220, reps: 9, rir: 1 }], [{ weight: 185, reps: 8, rir: 4 }]);
+    assert.equal(dl2.weight, 185);
+    assert.equal(dl2.reps, 9);
+
+    // RIR-calibrated deload (95 x 5 @ 4 RIR vs 100 x 8 @ 0 RIR) is filtered on return to Cycle 1
+    const benchC1 = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "kg" };
+    const rirDeloadReturn = recommendSet(benchC1, [
+        { weight: 95, reps: 5, rir: 4, isDeload: true },
+        { weight: 100, reps: 8, rir: 0 },
+    ]);
+    assert.equal(rirDeloadReturn.weight, 100);
+    assert.equal(rirDeloadReturn.reps, 6);
+
+    // Cautious lifter logging 4 RIR for 3+ unnamed weeks is NOT falsely skipped back to an old 2 RIR session
+    const cautious = recommendSet(benchC1, [
+        { weight: 70, reps: 8, rir: 4 },
+        { weight: 67.5, reps: 8, rir: 4 },
+        { weight: 65, reps: 8, rir: 4 },
+        { weight: 60, reps: 8, rir: 2 },
+    ]);
+    assert.ok(cautious.weight >= 70, `expected cautious lifter progress preserved (>=70), got ${cautious.weight}`);
+});
+
+test("applies calendar-time detraining moderation safely on layoffs without crashing light loads", () => {
+    const DAY = 86_400_000;
+    const now = 1_800_000_000_000;
+
+    // 16 days away: suppresses +1 rep nudge and holds weight/reps
+    const bench = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "kg", now };
+    const holdLayoff = recommendSet(bench, [{ weight: 100, reps: 8, rir: 2, loggedAt: now - 16 * DAY }]);
+    assert.equal(holdLayoff.weight, 100);
+    assert.equal(holdLayoff.reps, 8);
+
+    // 40 days away: moderates capacity (-15%) on heavy Bench
+    const longLayoff = recommendSet(bench, [{ weight: 100, reps: 8, rir: 2, loggedAt: now - 40 * DAY }]);
+    assert.ok(longLayoff.weight < 100 || longLayoff.reps < 8);
+    assert.match(longLayoff.explanation, /time away/i);
+
+    // 25 days away on 15 lb Lateral Raise: moderates reps instead of dropping -33% to 10 lb
+    const latRaise = { weight: null, reps: 12, maxReps: 20, rir: 2, bodyweight: false, unit: "lb", now };
+    const lightLayoff = recommendSet(latRaise, [{ weight: 15, reps: 16, rir: 2, loggedAt: now - 25 * DAY }]);
+    assert.equal(lightLayoff.weight, 15);
+    assert.ok(lightLayoff.reps < 16 && lightLayoff.reps >= 12);
 });

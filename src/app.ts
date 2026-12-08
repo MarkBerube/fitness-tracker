@@ -961,7 +961,7 @@ class FitnessTracker {
         let activeRecommendation: Recommendation | null = null;
         if (nextWork) {
             const priorWork = getPriorWorkingSets(this.log.history, exercise.name, nextWork.bodyweight, exercise.unit);
-            activeRecommendation = recommendSet(nextWork, priorWork, current);
+            activeRecommendation = recommendSet({ ...nextWork, now: Date.now() }, priorWork, current);
             card.append(this.recommendationCard(nextWork, activeRecommendation));
         }
 
@@ -1342,6 +1342,8 @@ class FitnessTracker {
                 loggedAt,
                 unit: exercise.unit,
                 bodyweight: set.bodyweight,
+                targetReps: set.reps,
+                ...(set.maxReps !== undefined ? { targetMaxReps: set.maxReps } : {}),
             };
             const nextDrafts = { ...session.drafts };
             delete nextDrafts[set.id];

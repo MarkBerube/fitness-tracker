@@ -28,12 +28,13 @@ Clearing site data removes your local workout history and in-progress workout. E
 
 ## Strength recommendations
 
-The engine starts with the program targets. Once you log a working set with actual RIR, it fits a regularized, recency-weighted load model for that exercise using peak working sets from recent sessions and sets logged today. The model uses completed reps plus RIR as an estimate of rep capacity:
+The engine starts with the program targets. Once you log a working set with actual RIR, it models fresh session capacity and intra-session readiness separately using an exercise-class modified Epley curve with inverse-variance RIR reliability weighting and 21-day calendar recency decay:
 
-- Holds weight and progresses reps within your target rep range before suggesting a conservative load bump (capped at +7.5% upward while allowing larger drops for deloads and higher-rep shifts).
-- Caps mid-session targets when a harder set today indicates fatigue.
-- Supports weighted bodyweight movements (progressing reps, adding weight when topping out, or reducing added weight when overloaded) and uncapped AMRAP targets.
-- Normalizes kg/lb weights automatically when comparing historical sets across unit changes.
+- Holds weight and nudges `+1 rep` on same-RIR weeks (with automatic 2-session stall damping) before stepping up load conservatively (capped at `+5%` upward in `5 lb` / `2.5 kg` increments) with model-projected reps at the new load.
+- Prevents light-isolation yo-yoing by expanding reps before steep `+5 lb` jumps and applying step-down hysteresis.
+- Applies RIR-gated intra-session fatigue (`0–2 RIR`) without mid-session weight jumps on normal sets or 5/3/1 ramping sets.
+- Unifies loadable bodyweight movements (Chin-Ups, Dips) with a privacy-first bodyweight prior while keeping pure core movements (Ab Wheel, Hanging Leg Raises) rep-only.
+- Handles deload prescriptions (`-10%` load cap), post-deload resumption, multi-rep-range DUP days, and multi-week layoff moderation automatically.
 
 Working sets default to a target of 2 RIR, or 1 RIR for AMRAP sets. Suggestions automatically pre-fill the next working set's weight and reps so you only need to record actual RIR after the set.
 

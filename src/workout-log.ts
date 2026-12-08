@@ -10,6 +10,21 @@ import {
 import { estimateOneRepMax, type SetPerformance, type StrengthTarget } from "./strength.js";
 
 const KG_PER_LB = 0.45359237;
+const LOADABLE_BODYWEIGHT_PATTERN = /\b(chin[- ]?ups?|pull[- ]?ups?|dips?|push[- ]?ups?|inverted rows?|muscle[- ]?ups?|back extensions?|hyperextensions?)\b/i;
+const DELOAD_DAY_PATTERN = /\bdeload\b/i;
+
+export function buildRepBand(reps: number, maxReps?: number): string {
+    return `${reps}-${maxReps ?? Math.min(100, reps + 2)}`;
+}
+
+export function isLoadableBodyweightExercise(name: string, explicit?: boolean): boolean {
+    if (explicit !== undefined) return explicit;
+    return LOADABLE_BODYWEIGHT_PATTERN.test(name);
+}
+
+export function isDeloadSessionName(name: string): boolean {
+    return DELOAD_DAY_PATTERN.test(name);
+}
 
 export interface PlannedSet extends StrengthTarget {
     id: string;
@@ -33,6 +48,8 @@ export interface LoggedSet extends SetPerformance {
     loggedAt: number;
     unit?: WeightUnit;
     bodyweight?: boolean;
+    targetReps?: number;
+    targetMaxReps?: number;
 }
 
 export interface DraftValues {
@@ -93,6 +110,7 @@ function normalizeSetUnit(set: LoggedSet, targetUnit: WeightUnit): LoggedSet {
 }
 
 export function planDay(day: WorkoutDay, dayIndex: number, maxes: ReadonlyMap<string, number>): PlannedExercise[] {
+    const isDeload = isDeloadSessionName(day.name);
     return day.workouts.map((exercise, exerciseIndex) => {
         const unit = weightUnit(exercise.exerciseName, exercise.unit);
         const max = maxes.get(exerciseKey(exercise.exerciseName));
@@ -115,6 +133,7 @@ export function planDay(day: WorkoutDay, dayIndex: number, maxes: ReadonlyMap<st
             }
             const percentage = set.percentage ?? 0;
             const bodyweight = exercise.bodyweight ?? (!hasWeightedSet && percentage === 0);
+            const loadable = bodyweight ? isLoadableBodyweightExercise(exercise.exerciseName, exercise.loadable) : true;
             const weight = bodyweight
                 ? 0
                 : max === undefined || percentage === 0
@@ -129,7 +148,12 @@ export function planDay(day: WorkoutDay, dayIndex: number, maxes: ReadonlyMap<st
                 maxReps: set.maxReps,
                 rir: set.rir ?? (set.isAmrap ? 1 : 2),
                 bodyweight,
+                loadable,
                 unit,
+                increment: exercise.increment,
+                exerciseName: exercise.exerciseName,
+                isDeload,
+                repBand: buildRepBand(set.reps, set.maxReps),
                 percentage: set.percentage,
                 isAmrap: set.isAmrap,
             });
@@ -189,6 +213,14 @@ function readSets(value: unknown, deduplicateSetIds = false): LoggedSet[] {
         };
         if (isWeightUnit(item.unit)) clean.unit = item.unit;
         if (typeof item.bodyweight === "boolean") clean.bodyweight = item.bodyweight;
+        if (Number.isInteger(item.targetReps) && Number(item.targetReps) >= 1 && Number(item.targetReps) <= 100) {
+            clean.targetReps = Number(item.targetReps);
+            if (Number.isInteger(item.targetMaxReps)
+                && Number(item.targetMaxReps) >= clean.targetReps
+                && Number(item.targetMaxReps) <= 100) {
+                clean.targetMaxReps = Number(item.targetMaxReps);
+            }
+        }
         parsed.push(clean);
     }
 
@@ -286,7 +318,9 @@ export function getPriorWorkingSets(
 ): LoggedSet[] {
     const key = exerciseKey(exerciseName);
     const destUnit = targetUnit ?? weightUnit(exerciseName);
+    const bwPrior = destUnit === "kg" ? 80 : 175;
     const peaks: LoggedSet[] = [];
+    let hardCount = 0;
 
     for (const session of history) {
         const candidates = session.sets
@@ -297,17 +331,18 @@ export function getPriorWorkingSets(
                 && (bodyweight || set.weight > 0),
             )
             .map(set => normalizeSetUnit(set, destUnit));
-        const first = candidates[0];
-        if (!first) continue;
+        if (candidates.length === 0) continue;
 
-        let best = first;
-        for (const candidate of candidates.slice(1)) {
+        // Prefer calibrated working sets (0-2 RIR) over noisy high-RIR sets when selecting a session peak.
+        const hardCandidates = candidates.filter(set => (set.rir ?? 0) <= 2);
+        const pool = hardCandidates.length > 0 ? hardCandidates : candidates;
+        let best = pool[0]!;
+        for (const candidate of pool.slice(1)) {
             if (bodyweight) {
-                const bestCap = best.reps + (best.rir ?? 0);
-                const candCap = candidate.reps + (candidate.rir ?? 0);
-                if (candidate.weight > best.weight
-                    || (candidate.weight === best.weight && candCap > bestCap)
-                    || (candidate.weight === best.weight && candCap === bestCap && candidate.number < best.number)) {
+                const bestCap = (bwPrior + best.weight) * (1 + Math.max(0, best.reps + (best.rir ?? 0) - 1) / 31);
+                const candCap = (bwPrior + candidate.weight) * (1 + Math.max(0, candidate.reps + (candidate.rir ?? 0) - 1) / 31);
+                if (candCap > bestCap + 1e-6
+                    || (Math.abs(candCap - bestCap) <= 1e-6 && candidate.number < best.number)) {
                     best = candidate;
                 }
             } else {
@@ -319,8 +354,17 @@ export function getPriorWorkingSets(
                 }
             }
         }
-        peaks.push(best);
-        if (peaks.length >= 6) break;
+
+        const isDeload = isDeloadSessionName(session.name);
+        const peak: LoggedSet = {
+            ...best,
+            loggedAt: best.loggedAt || session.startedAt,
+            isDeload,
+            repBand: best.targetReps !== undefined ? buildRepBand(best.targetReps, best.targetMaxReps) : undefined,
+        };
+        peaks.push(peak);
+        if (!isDeload && (best.rir ?? 0) <= 2) hardCount += 1;
+        if (hardCount >= 6 || peaks.length >= 10) break;
     }
 
     return peaks;
