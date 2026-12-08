@@ -123,7 +123,7 @@ h1 { font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.06; font-weight: 820; l
     transform: translateY(-50%) rotate(-21deg);
 }
 .hero-mark .icon { width: 55%; height: 55%; }
-.primary, .outline, .apply {
+.primary, .outline {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -310,8 +310,6 @@ h1 { font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.06; font-weight: 820; l
 .recommendation-label { color: var(--accent-dark); font-size: .69rem; font-weight: 760; }
 .recommendation-value { font-size: .95rem; letter-spacing: -.02em; }
 .recommendation-detail { color: #6b4b40; font-size: .72rem; line-height: 1.35; }
-.apply { background: var(--accent); color: white; padding-inline: 10px; }
-.apply:hover { background: var(--accent-dark); }
 
 /* Mobile-first 2-tier set cards (<550px) */
 .set-table { padding-inline: 10px; display: grid; gap: 10px; }

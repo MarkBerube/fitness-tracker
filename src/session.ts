@@ -1,10 +1,11 @@
 import { formatWeight, type WeightUnit, type WorkoutProgram } from "./core.js";
-import { estimateOneRepMax } from "./strength.js";
+import { estimateOneRepMax, type Recommendation } from "./strength.js";
 import {
     convertWeight,
     exerciseKey,
     weightUnit,
     type ActiveWorkout,
+    type DraftValues,
     type LoggedSet,
     type PlannedExercise,
     type PlannedSet,
@@ -149,6 +150,28 @@ export function getCarryForwardWeight(
     if (recentToday) return formatCarried(recentToday);
     if (previous && (set.bodyweight || previous.weight > 0)) return formatCarried(previous);
     return set.bodyweight ? "0" : "";
+}
+
+export function getDefaultSetValues(
+    set: PlannedSet,
+    exerciseName: string,
+    sessionSets: readonly LoggedSet[],
+    previous: LoggedSet | undefined,
+    recommendation: Recommendation | null,
+    targetUnit?: WeightUnit,
+): DraftValues {
+    if (recommendation?.learned && recommendation.weight !== null) {
+        return {
+            weight: formatWeight(recommendation.weight),
+            reps: String(recommendation.reps),
+            rir: "",
+        };
+    }
+    return {
+        weight: getCarryForwardWeight(set, exerciseName, sessionSets, previous, targetUnit),
+        reps: String(set.reps),
+        rir: "",
+    };
 }
 
 export function getExerciseTopE1rm(

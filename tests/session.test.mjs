@@ -8,6 +8,7 @@ import {
     formatSessionDuration,
     formatSetSummary,
     getCarryForwardWeight,
+    getDefaultSetValues,
     getExerciseTopE1rm,
     matchesProgram,
 } from "../public/assets/session.js";
@@ -155,6 +156,48 @@ test("getCarryForwardWeight carries forward added weight on weighted bodyweight 
         bodyweight: true,
     };
     assert.equal(getCarryForwardWeight(chinSet, "Chin-Up", [todayWeighted], prevWeighted, "lb"), "30");
+});
+
+test("getDefaultSetValues auto-fills weight and reps from learned recommendations while leaving RIR blank", () => {
+    const set3 = {
+        id: "day0-workout1-set2",
+        number: 3,
+        phase: "Working sets",
+        weight: null,
+        reps: 6,
+        maxReps: 10,
+        rir: 2,
+        bodyweight: false,
+        unit: "lb",
+        isAmrap: false,
+    };
+    const loggedToday = [
+        { exercise: "Pendulum Squat", setId: "day0-workout1-set0", number: 1, warmup: false, loggedAt: 100, weight: 135, reps: 6, rir: 2, unit: "lb" },
+        { exercise: "Pendulum Squat", setId: "day0-workout1-set1", number: 2, warmup: false, loggedAt: 200, weight: 135, reps: 6, rir: 1, unit: "lb" },
+    ];
+    const learnedRec = {
+        weight: 130,
+        reps: 6,
+        rir: 2,
+        learned: true,
+        explanation: "Adjusted for the effort you logged on your last working set today.",
+        samplesToday: 2,
+        samplesFromHistory: 0,
+    };
+    assert.deepEqual(
+        getDefaultSetValues(set3, "Pendulum Squat", loggedToday, undefined, learnedRec, "lb"),
+        { weight: "130", reps: "6", rir: "" },
+    );
+
+    // Without a learned recommendation, falls back to carry-forward weight and planned reps
+    assert.deepEqual(
+        getDefaultSetValues(set3, "Pendulum Squat", loggedToday, undefined, null, "lb"),
+        { weight: "135", reps: "6", rir: "" },
+    );
+    assert.deepEqual(
+        getDefaultSetValues(set3, "Pendulum Squat", loggedToday, undefined, { ...learnedRec, learned: false }, "lb"),
+        { weight: "135", reps: "6", rir: "" },
+    );
 });
 
 test("getExerciseTopE1rm computes weighted e1RM and excludes weighted bodyweight sets", () => {

@@ -35,7 +35,7 @@ The engine starts with the program targets. Once you log a working set with actu
 - Supports weighted bodyweight movements (progressing reps, adding weight when topping out, or reducing added weight when overloaded) and uncapped AMRAP targets.
 - Normalizes kg/lb weights automatically when comparing historical sets across unit changes.
 
-Working sets default to a target of 2 RIR, or 1 RIR for AMRAP sets. Applying a suggestion fills the weight and reps fields so you can still record actual RIR after the set.
+Working sets default to a target of 2 RIR, or 1 RIR for AMRAP sets. Suggestions automatically pre-fill the next working set's weight and reps so you only need to record actual RIR after the set.
 
 ## Run locally
 

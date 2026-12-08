@@ -11,7 +11,7 @@ import {
     formatRepTarget,
     formatSessionDuration,
     formatSetSummary,
-    getCarryForwardWeight,
+    getDefaultSetValues,
     getExerciseTopE1rm,
     matchesProgram,
 } from "./session.js";
@@ -962,7 +962,7 @@ class FitnessTracker {
         if (nextWork) {
             const priorWork = getPriorWorkingSets(this.log.history, exercise.name, nextWork.bodyweight, exercise.unit);
             activeRecommendation = recommendSet(nextWork, priorWork, current);
-            card.append(this.recommendationCard(nextWork, activeRecommendation, session));
+            card.append(this.recommendationCard(nextWork, activeRecommendation));
         }
 
         const table = node("div", "set-table");
@@ -985,8 +985,8 @@ class FitnessTracker {
                     && (item.setId === set.id || item.number === set.number));
                 if (previous) break;
             }
-            const recWeight = set.id === nextWork?.id && activeRecommendation?.learned ? activeRecommendation.weight : null;
-            table.append(this.renderSet(set, exercise, previous, done.get(set.id), session, set.id === next?.id, recWeight));
+            const setRecommendation = set.id === nextWork?.id && activeRecommendation?.learned ? activeRecommendation : null;
+            table.append(this.renderSet(set, exercise, previous, done.get(set.id), session, set.id === next?.id, setRecommendation));
         }
         const legend = node("p", "logger-note", "RIR = reps in reserve. Tap a logged set to edit.");
         card.append(table, legend);
@@ -1024,7 +1024,7 @@ class FitnessTracker {
         this.screen.append(layout);
     }
 
-    private recommendationCard(set: PlannedSet, recommendation: Recommendation, session: ActiveWorkout): HTMLElement {
+    private recommendationCard(set: PlannedSet, recommendation: Recommendation): HTMLElement {
         const card = node("section", "recommendation");
         const badge = node("div", "recommendation-icon");
         badge.append(icon("spark"));
@@ -1054,31 +1054,6 @@ class FitnessTracker {
             }
         }
         card.append(badge, copy);
-        if (recommendation.learned && recommendation.weight !== null) {
-            const weight = recommendation.weight;
-            card.append(button("Apply", "apply", () => {
-                this.flushDraftSave();
-                if (this.log.active !== session) return;
-                const nextDrafts = {
-                    ...session.drafts,
-                    [set.id]: {
-                        weight: formatWeight(weight),
-                        reps: String(recommendation.reps),
-                        rir: session.drafts[set.id]?.rir ?? "",
-                    },
-                };
-                const status = this.commitLog(
-                    { ...this.log, active: { ...session, drafts: nextDrafts } },
-                    `Applied target to set ${set.number}.`,
-                );
-                if (status === "conflict" || status === "aborted") return;
-                this.sessionConfirm = null;
-                this.render();
-                const logBtn = document.getElementById(`${set.id}-log`);
-                logBtn?.closest(".set-row")?.scrollIntoView({ block: "nearest" });
-                logBtn?.focus({ preventScroll: true });
-            }));
-        }
         return card;
     }
 
@@ -1154,7 +1129,7 @@ class FitnessTracker {
         logged: LoggedSet | undefined,
         session: ActiveWorkout,
         isNext: boolean,
-        recommendedWeight: number | null,
+        recommendation: Recommendation | null,
     ): HTMLElement {
         const isEditing = Boolean(logged) && this.editingSetIds.has(set.id);
         const isReadOnly = Boolean(logged) && !isEditing;
@@ -1183,7 +1158,7 @@ class FitnessTracker {
             last.append(node("span", "prev-empty", "—"), node("small", "target-hint", `Target ${targetCue}`));
         }
 
-        const carryWeight = getCarryForwardWeight(set, exercise.name, session.sets, previous, exercise.unit);
+        const defaultValues = getDefaultSetValues(set, exercise.name, session.sets, previous, recommendation, exercise.unit);
         const savedDraft = session.drafts[set.id];
         const loggedValues: DraftValues | null = logged
             ? {
@@ -1198,7 +1173,8 @@ class FitnessTracker {
                 ? { ...savedDraft }
                 : loggedValues
                     ? { ...loggedValues }
-                    : { weight: carryWeight, reps: String(set.reps), rir: "" };
+                    : defaultValues;
+        const recommendedWeight = recommendation?.learned ? recommendation.weight : null;
 
         row.append(number, last);
 
