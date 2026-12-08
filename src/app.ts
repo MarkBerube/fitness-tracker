@@ -78,6 +78,7 @@ const ICON_SHAPES = new Map<string, readonly SvgShape[]>([
     ["download", [{ tag: "path", d: "M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" }]],
     ["upload", [{ tag: "path", d: "M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" }]],
     ["trash", [{ tag: "path", d: "M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" }]],
+    ["x", [{ tag: "path", d: "M18 6 6 18M6 6l12 12" }]],
 ]);
 
 function icon(name: string, extraClass = ""): HTMLSpanElement {
@@ -171,7 +172,7 @@ class FitnessTracker {
     private dayIndex: number;
     private restSeconds: number;
     private restControlsOpen = false;
-    private confirmFinish = false;
+    private sessionConfirm: "finish" | "cancel" | null = null;
     private pendingDeleteId: string | null = null;
     private readonly openHistoryIds = new Set<string>();
     private readonly reopenedSets = new Map<string, LoggedSet>();
@@ -245,7 +246,7 @@ class FitnessTracker {
                 if (!isView(nextView)) return;
                 this.flushDraftSave();
                 this.view = nextView;
-                this.confirmFinish = false;
+                this.sessionConfirm = null;
                 this.pendingDeleteId = null;
                 this.render();
                 this.scrollToTop();
@@ -407,7 +408,7 @@ class FitnessTracker {
         this.draftDirty = false;
         this.storedLog = loaded.raw;
         this.log = loaded.log;
-        this.confirmFinish = false;
+        this.sessionConfirm = null;
         this.pendingDeleteId = null;
 
         const nextActiveId = this.log.active?.id ?? null;
@@ -658,7 +659,7 @@ class FitnessTracker {
         const status = this.commitLog({ ...this.log, active: nextActive });
         if (status === "conflict" || status === "aborted") return;
         this.reopenedSets.clear();
-        this.confirmFinish = false;
+        this.sessionConfirm = null;
         this.restControlsOpen = false;
         this.restNotifiedAt = 0;
         this.render();
@@ -677,9 +678,9 @@ class FitnessTracker {
             this.completeWorkout(true);
             return;
         }
-        this.confirmFinish = !this.confirmFinish;
+        this.sessionConfirm = this.sessionConfirm === "finish" ? null : "finish";
         this.render();
-        if (this.confirmFinish) {
+        if (this.sessionConfirm === "finish") {
             const bar = this.screen.querySelector<HTMLElement>(".confirm-bar");
             bar?.scrollIntoView({ block: "nearest" });
             bar?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
@@ -688,7 +689,26 @@ class FitnessTracker {
         }
     }
 
-    private completeWorkout(saveToHistory: boolean): void {
+    private requestCancelWorkout(): void {
+        const session = this.log.active;
+        if (!session) return;
+        this.flushDraftSave();
+        if (session.sets.length === 0) {
+            this.completeWorkout(false, "Workout canceled.");
+            return;
+        }
+        this.sessionConfirm = this.sessionConfirm === "cancel" ? null : "cancel";
+        this.render();
+        if (this.sessionConfirm === "cancel") {
+            const bar = this.screen.querySelector<HTMLElement>(".confirm-bar");
+            bar?.scrollIntoView({ block: "nearest" });
+            bar?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+        } else {
+            this.screen.querySelector<HTMLButtonElement>(".cancel-workout")?.focus({ preventScroll: true });
+        }
+    }
+
+    private completeWorkout(saveToHistory: boolean, discardMessage = "Workout discarded."): void {
         const session = this.log.active;
         if (!session) return;
         const matched = matchesProgram(session, this.program, this.plans);
@@ -700,12 +720,12 @@ class FitnessTracker {
             })()
             : this.log.history;
 
-        const successMessage = shouldSave ? "Workout saved to History." : "Workout discarded.";
+        const successMessage = shouldSave ? "Workout saved to History." : discardMessage;
         const status = this.commitLog({ active: null, history: nextHistory }, successMessage);
         if (status === "conflict" || status === "aborted") return;
 
         this.reopenedSets.clear();
-        this.confirmFinish = false;
+        this.sessionConfirm = null;
         this.restControlsOpen = false;
         this.restNotifiedAt = 0;
         if (shouldSave) {
@@ -772,7 +792,7 @@ class FitnessTracker {
         const nextActive: ActiveWorkout = { ...session, exerciseIndex: index };
         const status = this.commitLog({ ...this.log, active: nextActive });
         if (status === "conflict" || status === "aborted") return;
-        this.confirmFinish = false;
+        this.sessionConfirm = null;
         this.render();
         this.scrollToTop();
         this.focusHeading();
@@ -801,10 +821,34 @@ class FitnessTracker {
             node("strong", "", session.name),
             node("span", "session-set-count", `${loggedCount}/${allSets} sets`),
         );
-        header.append(sessionLabel, button("Finish", "outline finish", () => this.requestFinishWorkout(), "check"));
+        const sessionActions = node("div", "session-actions");
+        const cancelBtn = button("Cancel", "outline danger cancel-workout", () => this.requestCancelWorkout(), "x");
+        cancelBtn.setAttribute("aria-label", "Cancel workout");
+        if (session.sets.length > 0) cancelBtn.setAttribute("aria-expanded", String(this.sessionConfirm === "cancel"));
+        const finishBtn = button("Finish", "outline finish", () => this.requestFinishWorkout(), "check");
+        finishBtn.setAttribute("aria-expanded", String(this.sessionConfirm === "finish"));
+        sessionActions.append(cancelBtn, finishBtn);
+        header.append(sessionLabel, sessionActions);
         this.screen.replaceChildren(header);
 
-        if (this.confirmFinish) {
+        if (this.sessionConfirm === "cancel") {
+            const bar = node("section", "card confirm-bar");
+            bar.setAttribute("role", "region");
+            bar.setAttribute("aria-label", "Cancel workout confirmation");
+            const copy = `Cancel this workout? ${loggedCount} logged ${loggedCount === 1 ? "set" : "sets"} will be discarded.`;
+            const actions = node("div", "inline-actions");
+            const keepGoing = () => {
+                this.sessionConfirm = null;
+                this.render();
+                this.screen.querySelector<HTMLButtonElement>(".cancel-workout")?.focus({ preventScroll: true });
+            };
+            actions.append(
+                button("Cancel workout", "primary", () => this.completeWorkout(false, "Workout canceled.")),
+                button("Keep going", "outline", keepGoing),
+            );
+            bar.append(node("p", "", copy), actions);
+            this.screen.append(bar);
+        } else if (this.sessionConfirm === "finish") {
             const bar = node("section", "card confirm-bar");
             bar.setAttribute("role", "region");
             bar.setAttribute("aria-label", "Finish workout confirmation");
@@ -812,8 +856,8 @@ class FitnessTracker {
                 ? "No sets logged yet. Discard this workout?"
                 : `${loggedCount} of ${allSets} sets logged. Save to History or discard?`;
             const actions = node("div", "inline-actions");
-            const cancelFinish = () => {
-                this.confirmFinish = false;
+            const keepGoing = () => {
+                this.sessionConfirm = null;
                 this.render();
                 this.screen.querySelector<HTMLButtonElement>(".finish")?.focus({ preventScroll: true });
             };
@@ -821,12 +865,12 @@ class FitnessTracker {
                 actions.append(
                     button("Save workout", "primary", () => this.completeWorkout(true)),
                     button("Discard", "outline danger", () => this.completeWorkout(false)),
-                    button("Cancel", "outline", cancelFinish),
+                    button("Keep going", "outline", keepGoing),
                 );
             } else {
                 actions.append(
                     button("Discard workout", "primary", () => this.completeWorkout(false)),
-                    button("Cancel", "outline", cancelFinish),
+                    button("Keep going", "outline", keepGoing),
                 );
             }
             bar.append(node("p", "", copy), actions);

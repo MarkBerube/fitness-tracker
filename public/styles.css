@@ -206,11 +206,12 @@ h1 { font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.06; font-weight: 820; l
 .max-value { color: var(--accent); font-weight: 720; }
 
 .session-heading, .session-name, .exercise-heading, .exercise-controls { display: flex; align-items: center; }
-.session-heading { justify-content: space-between; margin-bottom: 13px; gap: 8px; }
-.session-name { gap: 6px; flex-wrap: wrap; }
+.session-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 13px; gap: 8px; }
+.session-name { gap: 6px; flex-wrap: wrap; min-width: 0; }
+.session-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
 .session-dot { width: 8px; height: 8px; margin-inline: 2px; border-radius: 50%; background: var(--accent); }
 .session-set-count { color: var(--muted); font-size: .77rem; font-variant-numeric: tabular-nums; }
-.finish .icon { width: 16px; height: 16px; }
+.finish .icon, .cancel-workout .icon { width: 16px; height: 16px; }
 
 .confirm-bar {
     display: flex;
