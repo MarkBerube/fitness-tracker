@@ -29,7 +29,14 @@
         </aside>
         <div class="app-content">
             <main id="main-content" tabindex="-1">
-                <div id="screen"><div class="page-header"><h1>Workouts</h1></div><p>Loading your program…</p></div>
+                <div id="screen">
+                    <header class="page-header"><h1>Workouts</h1><p>Loading your program…</p></header>
+                    <div class="skeleton-stack" aria-busy="true" aria-label="Loading workout program">
+                        <div class="skeleton-block skeleton-hero"></div>
+                        <div class="skeleton-block skeleton-panel"></div>
+                        <div class="skeleton-block skeleton-list"></div>
+                    </div>
+                </div>
             </main>
             <p id="notice" class="notice" role="status" aria-live="polite" aria-atomic="true"></p>
         </div>
