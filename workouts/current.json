@@ -64,9 +64,12 @@
           "exerciseName": "Chin-Up",
           "bodyweight": true,
           "sets": [
-            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
-            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
-            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false }
+            { "reps": 3, "maxReps": 5, "rir": 2, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 2, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 2, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 2, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 2, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 2, "isAmrap": false }
           ]
         },
         {
@@ -97,7 +100,7 @@
           ]
         },
         {
-          "exerciseName": "Standing Dumbbell Lateral Raise",
+          "exerciseName": "Cable Lateral Raise",
           "bodyweight": false,
           "sets": [
             { "reps": 12, "maxReps": 20, "rir": 2, "isAmrap": false },
@@ -229,9 +232,12 @@
           "exerciseName": "Chin-Up",
           "bodyweight": true,
           "sets": [
-            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
-            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
-            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false }
           ]
         },
         {
@@ -262,7 +268,7 @@
           ]
         },
         {
-          "exerciseName": "Standing Dumbbell Lateral Raise",
+          "exerciseName": "Cable Lateral Raise",
           "bodyweight": false,
           "sets": [
             { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
@@ -394,9 +400,12 @@
           "exerciseName": "Chin-Up",
           "bodyweight": true,
           "sets": [
-            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
-            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
-            { "reps": 6, "maxReps": 10, "rir": 0, "isAmrap": false }
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 1, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 0, "isAmrap": false }
           ]
         },
         {
@@ -427,7 +436,7 @@
           ]
         },
         {
-          "exerciseName": "Standing Dumbbell Lateral Raise",
+          "exerciseName": "Cable Lateral Raise",
           "bodyweight": false,
           "sets": [
             { "reps": 12, "maxReps": 20, "rir": 1, "isAmrap": false },
@@ -559,9 +568,9 @@
           "exerciseName": "Chin-Up",
           "bodyweight": true,
           "sets": [
-            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
-            { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false },
-            { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false }
+            { "reps": 3, "maxReps": 5, "rir": 4, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 3, "isAmrap": false },
+            { "reps": 3, "maxReps": 5, "rir": 3, "isAmrap": false }
           ]
         },
         {
@@ -589,7 +598,7 @@
           ]
         },
         {
-          "exerciseName": "Standing Dumbbell Lateral Raise",
+          "exerciseName": "Cable Lateral Raise",
           "bodyweight": false,
           "sets": [
             { "reps": 10, "maxReps": 16, "rir": 4, "isAmrap": false },

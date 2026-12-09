@@ -427,8 +427,8 @@ export function recommendSet(
     if (mFresh !== null) {
         if (layoffCut > 0 && previousToday === undefined) {
             mFresh *= (1 - layoffCut);
-        } else if (previousToday === undefined && (refSet.rir ?? 0) <= 2) {
-            // Protect multi-session progressive overload from older weaker weeks pulling Set 1 down.
+        } else if (previousToday === undefined && ((refSet.rir ?? 0) <= 2 || ((refSet.rir ?? 0) >= target.rir + 2 && !isDeloadTarget))) {
+            // Protect multi-session progressive overload and genuine high-RIR jumps from older weaker weeks.
             const refCap = capacityAt(refSet.weight + bwOffset, effectiveReps(refSet), k);
             mFresh = Math.max(mFresh, refCap);
         }
@@ -461,14 +461,15 @@ export function recommendSet(
                 mActive = mFresh ?? capacityAt(previousToday.weight + bwOffset, effectiveReps(previousToday), k);
             }
         } else if (prevRir >= 3) {
-            // Case 3: Autoregulated working day after an unexpectedly easy high-RIR Set 1.
+            // Case 3: Autoregulated working day after an unexpectedly easy high-RIR set.
             anchorWeight = previousToday.weight;
             const prevCap = capacityAt(previousToday.weight + bwOffset, effectiveReps(previousToday), k);
-            if (mFresh !== null && previousToday.weight < (prior[0]?.weight ?? previousToday.weight)) {
-                mActive = Math.max(prevCap, mFresh);
-            } else if (mFresh !== null) {
-                const conf = rirConfidence(previousToday.rir, previousToday.reps);
-                mActive = (prevCap * conf + mFresh * 0.5) / (conf + 0.5);
+            if (mFresh !== null) {
+                mActive = prevRir >= target.rir + 2
+                    ? Math.max(prevCap, prevCap * 0.75 + mFresh * 0.25)
+                    : previousToday.weight < (prior[0]?.weight ?? previousToday.weight)
+                        ? Math.max(prevCap, mFresh)
+                        : (prevCap * 0.65 + mFresh * 0.35);
             } else {
                 mActive = prevCap;
             }
@@ -493,9 +494,24 @@ export function recommendSet(
     const rawProjAtAnchor = projectedRepsAt(mActive, anchorEffW, target.rir, k);
     const projAtAnchor = Math.round(rawProjAtAnchor);
 
-    const upRatio = previousToday === undefined && rawProjAtAnchor > maxReps + 3 && !target.bodyweight ? 0.10 : 0.05;
+    const highRirMidSession = usingToday
+        && previousToday !== undefined
+        && prescribedFixedWeight === null
+        && !isDeloadTarget
+        && target.rir > 0
+        && target.rir <= 2
+        && (previousToday.rir ?? 0) >= target.rir + 2;
+    const highRirSurplus = highRirMidSession ? (previousToday!.rir ?? 0) - target.rir : 0;
+
+    const upRatio = highRirMidSession
+        ? (highRirSurplus >= 3 ? 0.15 : 0.10)
+        : previousToday === undefined && rawProjAtAnchor > maxReps + 3 && !target.bodyweight
+            ? 0.10
+            : 0.05;
     const upAllowance = target.bodyweight
-        ? increment
+        ? (highRirMidSession
+            ? Math.max(increment, Math.round((anchorEffW * (highRirSurplus >= 3 ? 0.10 : 0.08)) / increment) * increment)
+            : increment)
         : Math.max(increment, anchorWeight * upRatio);
     const downShift = Math.max(0, target.reps + target.rir - effectiveReps(refSet));
     const downRatio = prescribedFixedWeight === null ? clamp(0.075 + downShift * 0.03, 0.075, 0.25) : 0.075;
@@ -584,6 +600,46 @@ export function recommendSet(
             };
         }
 
+        // High-RIR mid-session recalibration (e.g. logged 4-5 RIR when goal is 2 RIR):
+        // increase weight (and tune reps) to bring the next set onto the goal RIR,
+        // or expand reps if the next weight jump is too steep.
+        if (highRirMidSession) {
+            const aimReps = isRangeProgram ? Math.round((minReps + maxReps) / 2) : target.reps;
+            const desired = aimReps + target.rir;
+            const fittedW = loadForReps(mActive, desired, k) - bwOffset;
+            const steppedUp = Math.ceil((anchorWeight + 1e-8) / increment) * increment;
+            if (maximumWeight > anchorWeight) {
+                const candidateW = clamp(
+                    Math.max(steppedUp, Math.round(fittedW / increment) * increment),
+                    steppedUp,
+                    maximumWeight,
+                );
+                const nextProj = Math.round(projectedRepsAt(mActive, candidateW + bwOffset, target.rir, k));
+                const stepUpPct = target.bodyweight
+                    ? (candidateW - anchorWeight) / anchorEffW
+                    : (candidateW - anchorWeight) / anchorWeight;
+                const jumpFloor = stepUpPct > 0.15
+                    ? (minReps >= 8 ? Math.max(6, minReps - 2) : Math.max(1, minReps - 1))
+                    : minReps;
+                if (candidateW > anchorWeight && nextProj >= jumpFloor) {
+                    return {
+                        ...resultBase,
+                        weight: candidateW,
+                        reps: isRangeProgram ? clamp(nextProj, jumpFloor, maxReps) : target.reps,
+                        explanation: "Increased load to match your target RIR after an easy set.",
+                    };
+                }
+            }
+            const expandedMax = Math.min(30, maxReps + 8);
+            const bumpedReps = clamp(Math.max(previousToday.reps + 1, heldReps), minReps, expandedMax);
+            return {
+                ...resultBase,
+                weight: anchorWeight,
+                reps: bumpedReps,
+                explanation: "Increased rep target to match your target RIR after an easy set.",
+            };
+        }
+
         // Only allow a mid-session upward bump on an unambiguous starting-weight undershoot (never onto 0 RIR).
         const clearMidSessionUndershoot = prescribedFixedWeight === null
             && previousToday.reps > maxReps
@@ -594,7 +650,9 @@ export function recommendSet(
             const steppedUp = Math.min(maximumWeight, Math.max(anchorWeight + increment, Math.ceil((anchorWeight + 1e-8) / increment) * increment));
             const nextProj = Math.round(projectedRepsAt(mActive, steppedUp + bwOffset, target.rir, k));
             const stepUpPct = target.bodyweight ? increment / anchorEffW : (steppedUp - anchorWeight) / anchorWeight;
-            const jumpFloor = stepUpPct > 0.15 ? Math.max(6, minReps - 2) : minReps;
+            const jumpFloor = stepUpPct > 0.15
+                ? (minReps >= 8 ? Math.max(6, minReps - 2) : Math.max(1, minReps - 1))
+                : minReps;
             if (nextProj >= jumpFloor) {
                 return {
                     ...resultBase,
@@ -691,10 +749,12 @@ export function recommendSet(
         const stepUpPct = target.bodyweight
             ? (candidateW - anchorWeight) / anchorEffW
             : (candidateW - anchorWeight) / anchorWeight;
-        const jumpFloor = stepUpPct > 0.15 ? Math.max(6, minReps - 2) : minReps;
+        const jumpFloor = stepUpPct > 0.15
+            ? (minReps >= 8 ? Math.max(6, minReps - 2) : Math.max(1, minReps - 1))
+            : minReps;
         const projAtNext = Math.round(projectedRepsAt(mActive, candidateW + bwOffset, target.rir, k));
 
-        if (projAtNext >= jumpFloor || (projAtAnchor >= softMaxReps && projAtNext >= 6)) {
+        if (projAtNext >= jumpFloor || (projAtAnchor >= softMaxReps && projAtNext >= Math.min(6, minReps))) {
             const bumpReps = isRangeProgram
                 ? clamp(projAtNext, Math.min(jumpFloor, projAtNext), target.bodyweight ? Math.max(minReps, maxReps - 1) : maxReps)
                 : target.reps;

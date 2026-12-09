@@ -11,6 +11,8 @@ import {
     getCarryForwardWeight,
     getDefaultSetValues,
     getExerciseTopE1rm,
+    getExtraSetCount,
+    getSessionPlan,
     groupProgramDays,
     matchesProgram,
     pickDayInCycle,
@@ -450,4 +452,53 @@ test("formatShortCompletedDate formats today, yesterday, and older dates", () =>
     assert.equal(formatShortCompletedDate(new Date(2026, 11, 7, 20, 0, 0).getTime(), now), "Yesterday");
     assert.ok(formatShortCompletedDate(new Date(2026, 11, 4, 12, 0, 0).getTime(), now).length > 0);
     assert.equal(formatShortCompletedDate(0, now), "");
+});
+
+test("supports adding extra sets during an active workout with persistence and matchesProgram compatibility", () => {
+    const program = {
+        title: "P1",
+        days: [{
+            name: "Upper",
+            workouts: [{
+                exerciseName: "Chin-Up",
+                bodyweight: true,
+                sets: [
+                    { reps: 3, maxReps: 5, rir: 2, isAmrap: false },
+                    { reps: 3, maxReps: 5, rir: 2, isAmrap: false },
+                ],
+            }],
+        }],
+    };
+    const plans = program.days.map((day, i) => planDay(day, i, new Map()));
+    const session = {
+        id: "act-extra",
+        dayIndex: 0,
+        name: "Upper",
+        program: "P1",
+        startedAt: 100,
+        finishedAt: null,
+        exerciseIndex: 0,
+        extraSets: { "0": 2 },
+        drafts: { "day0-workout0-extra1": { weight: "25", reps: "4", rir: "2" } },
+        sets: [
+            { exercise: "Chin-Up", setId: "day0-workout0-extra0", number: 3, warmup: false, loggedAt: 120, weight: 25, reps: 4, rir: 2, bodyweight: true, unit: "lb" },
+        ],
+    };
+
+    assert.equal(getExtraSetCount(session, 0, "Chin-Up"), 2);
+    const expanded = getSessionPlan(plans[0], session);
+    assert.equal(expanded[0].sets.length, 4);
+    assert.equal(expanded[0].sets[2].id, "day0-workout0-extra0");
+    assert.equal(expanded[0].sets[2].number, 3);
+    assert.equal(expanded[0].sets[3].id, "day0-workout0-extra1");
+    assert.equal(expanded[0].sets[3].number, 4);
+    assert.equal(matchesProgram(session, program, plans), true);
+
+    // Persists and validates extraSets and extra-set drafts through parseWorkoutLog
+    const restored = parseWorkoutLog(JSON.stringify({
+        active: { ...session, extraSets: { "0": 2, bad: 5, "1": 0, "2": 99 } },
+        history: [],
+    }));
+    assert.deepEqual(restored.active?.extraSets, { "0": 2 });
+    assert.deepEqual(restored.active?.drafts["day0-workout0-extra1"], { weight: "25", reps: "4", rir: "2" });
 });

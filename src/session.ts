@@ -1,4 +1,4 @@
-import { formatWeight, type WeightUnit, type WorkoutDay, type WorkoutProgram } from "./core.js";
+import { buildExtraSetId, formatWeight, type WeightUnit, type WorkoutDay, type WorkoutProgram } from "./core.js";
 import type { CycleProgress } from "./storage.js";
 import { estimateOneRepMax, type Recommendation } from "./strength.js";
 import {
@@ -108,14 +108,67 @@ export function computeNextTickDelay(startedAt: number, now: number, lastLoggedA
     return Math.min(elapsedDelay, delayToNextSecond(lastLoggedAt, now));
 }
 
+export const MAX_EXTRA_SETS_PER_EXERCISE = 20;
+
+export function getExtraSetCount(
+    session: ActiveWorkout,
+    exerciseIndex: number,
+    exerciseName: string,
+): number {
+    const rawRecorded = session.extraSets?.[String(exerciseIndex)] ?? 0;
+    const recorded = Number.isInteger(rawRecorded) && rawRecorded > 0
+        ? Math.min(MAX_EXTRA_SETS_PER_EXERCISE, rawRecorded)
+        : 0;
+    const prefix = `day${session.dayIndex}-workout${exerciseIndex}-extra`;
+    let maxLoggedExtra = -1;
+    for (const logged of session.sets) {
+        if (logged.exercise !== exerciseName || !logged.setId.startsWith(prefix)) continue;
+        const suffix = logged.setId.slice(prefix.length);
+        if (!/^\d+$/.test(suffix)) continue;
+        const parsed = Number.parseInt(suffix, 10);
+        if (parsed >= 0 && parsed < MAX_EXTRA_SETS_PER_EXERCISE && parsed > maxLoggedExtra) {
+            maxLoggedExtra = parsed;
+        }
+    }
+    return Math.max(recorded, maxLoggedExtra + 1);
+}
+
+export function getSessionPlan(
+    basePlan: readonly PlannedExercise[],
+    session: ActiveWorkout,
+): PlannedExercise[] {
+    return basePlan.map((exercise, exerciseIndex) => {
+        if (exercise.sets.length === 0) return exercise;
+        const extraCount = getExtraSetCount(session, exerciseIndex, exercise.name);
+        if (extraCount <= 0) return exercise;
+        const workingSets = exercise.sets.filter(set => set.phase !== "Warm-up");
+        const template = workingSets[workingSets.length - 1] ?? exercise.sets[exercise.sets.length - 1]!;
+        const phase: PlannedSet["phase"] = template.phase === "Warm-up" ? "Working sets" : template.phase;
+        const extras: PlannedSet[] = [];
+        for (let i = 0; i < extraCount; i += 1) {
+            extras.push({
+                ...template,
+                id: buildExtraSetId(session.dayIndex, exerciseIndex, i),
+                number: exercise.sets.length + i + 1,
+                phase,
+            });
+        }
+        return {
+            ...exercise,
+            sets: [...exercise.sets, ...extras],
+        };
+    });
+}
+
 export function matchesProgram(
     session: ActiveWorkout,
     program: WorkoutProgram,
     plans: readonly PlannedExercise[][],
 ): boolean {
-    const plan = plans[session.dayIndex];
+    const basePlan = plans[session.dayIndex];
     const day = program.days[session.dayIndex];
-    if (!plan || !day) return false;
+    if (!basePlan || !day) return false;
+    const plan = getSessionPlan(basePlan, session);
     return session.program === program.title
         && session.name === day.name
         && plan.some(exercise => exercise.sets.length > 0)
