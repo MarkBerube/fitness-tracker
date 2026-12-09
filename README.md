@@ -4,17 +4,6 @@ A mobile-first strength training log built with TypeScript. Start a workout from
 
 [View the live demo](https://fitness-tracker-murex-two.vercel.app/)
 
-## Privacy model
-
-- The workout and training-max files in `workouts/` are intentionally included in the public project.
-- In-progress workouts, logged sets, rest timer preferences, cached program data, last completed cycle progress, and session history are stored in the visitor's browser with `localStorage` and a first-party cookie (`ft_last_cycle`).
-- The recommendation model fits on the device. Workout logs stay in the browser.
-- JSON backup export and import let you move or back up your history locally without a backend.
-- There are no accounts, analytics, databases, or write APIs.
-- Vercel project-link metadata and environment files are excluded from Git.
-
-Clearing site data removes your local workout history and in-progress workout. Export a JSON backup in **History** if you want a portable copy.
-
 ## Features
 
 - Mobile-first gym logger with 2-tier set cards, 44px+ touch targets, carry-forward weights, and always-visible rep/RIR target cues
@@ -34,7 +23,7 @@ The engine starts with the program targets. Once you log a working set with actu
 - Holds weight and nudges `+1 rep` on same-RIR weeks (with automatic 2-session stall damping) before stepping up load conservatively (capped at `+5%` upward in `5 lb` / `2.5 kg` increments) with model-projected reps at the new load.
 - Prevents light-isolation yo-yoing by expanding reps before steep `+5 lb` jumps and applying step-down hysteresis.
 - Applies RIR-gated intra-session fatigue (`0–2 RIR`) without mid-session weight jumps on normal sets or 5/3/1 ramping sets.
-- Unifies loadable bodyweight movements (Chin-Ups, Dips) with a privacy-first bodyweight prior while keeping pure core movements (Ab Wheel, Hanging Leg Raises) rep-only.
+- Unifies loadable bodyweight movements (Chin-Ups, Dips) with a default bodyweight prior while keeping pure core movements (Ab Wheel, Hanging Leg Raises) rep-only.
 - Handles deload prescriptions (`-10%` load cap), post-deload resumption, multi-rep-range DUP days, and multi-week layoff moderation automatically.
 
 Working sets default to a target of 2 RIR, or 1 RIR for AMRAP sets. Suggestions automatically pre-fill the next working set's weight and reps so you only need to record actual RIR after the set.
