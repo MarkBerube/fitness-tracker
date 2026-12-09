@@ -11,14 +11,24 @@ import {
     formatRepTarget,
     formatSessionDuration,
     formatSetSummary,
+    formatShortCompletedDate,
     getDefaultSetValues,
     getExerciseTopE1rm,
+    groupProgramDays,
     matchesProgram,
+    pickDayInCycle,
+    resolveCycleStatus,
+    type CycleStatus,
+    type GroupedProgramDays,
 } from "./session.js";
 import { recommendSet, type Recommendation } from "./strength.js";
 import {
+    clearCycleProgress,
+    CYCLE_PROGRESS_KEY,
+    getBrowserCookieStore,
     getBrowserStorage,
     loadCachedProgram,
+    loadCycleProgress,
     loadRestSeconds,
     loadStoredLog,
     MAX_BACKUP_IMPORT_BYTES,
@@ -28,9 +38,12 @@ import {
     resolveBootData,
     REST_PREF_KEY,
     saveCachedProgram,
+    saveCycleProgress,
     saveRestSeconds,
     saveStoredLog,
     STORAGE_KEY,
+    type CookieStoreLike,
+    type CycleProgress,
     type FetchOutcome,
     type StorageLike,
 } from "./storage.js";
@@ -161,9 +174,12 @@ class FitnessTracker {
     private readonly screen: HTMLElement;
     private readonly notice: HTMLElement;
     private readonly storage: StorageLike | null;
+    private readonly cookies: CookieStoreLike | null;
     private storedLog: string | null;
     private log: WorkoutLog;
+    private cycleProgress: CycleProgress | null;
     private readonly program: WorkoutProgram;
+    private readonly groupedDays: GroupedProgramDays;
     private readonly trainingMaxes: TrainingMax[];
     private readonly plans: PlannedExercise[][];
     private readonly bodyweightExerciseKeys: ReadonlySet<string>;
@@ -208,11 +224,14 @@ class FitnessTracker {
         this.screen = screen;
         this.notice = notice;
         this.storage = getBrowserStorage();
+        this.cookies = getBrowserCookieStore();
         const loaded = loadStoredLog(this.storage);
         this.storedLog = loaded.raw;
         this.log = loaded.log;
+        this.cycleProgress = loadCycleProgress(this.storage, this.cookies);
         this.restSeconds = loadRestSeconds(this.storage);
         this.program = program;
+        this.groupedDays = groupProgramDays(program.days);
         this.trainingMaxes = trainingMaxes;
         const maxes = new Map(trainingMaxes.map(max => [exerciseKey(max.exerciseName), max.weight]));
         this.plans = program.days.map((day, index) => planDay(day, index, maxes));
@@ -236,8 +255,19 @@ class FitnessTracker {
         this.explicitUnits = units;
 
         const active = this.log.active;
-        const lastDay = this.log.history.find(session => session.program === program.title)?.dayIndex ?? -1;
-        this.dayIndex = active && this.plans[active.dayIndex] ? active.dayIndex : (lastDay + 1) % program.days.length;
+        const cycleStatus = this.getCycleStatus();
+        if (cycleStatus.shouldPersist && cycleStatus.lastCompleted) {
+            this.persistCycleProgress({
+                program: program.title,
+                dayIndex: cycleStatus.lastCompleted.dayIndex,
+                dayName: cycleStatus.lastCompleted.dayName,
+                completedAt: cycleStatus.lastCompleted.completedAt,
+            });
+        } else if (this.cycleProgress) {
+            // Keep cookie and localStorage mirrored when one was restored from the other.
+            saveCycleProgress(this.storage, this.cookies, this.cycleProgress);
+        }
+        this.dayIndex = active && this.plans[active.dayIndex] ? active.dayIndex : cycleStatus.nextDayIndex;
         this.reconcileRestNotification(active);
 
         document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach(control => {
@@ -263,6 +293,9 @@ class FitnessTracker {
             if (event.key === REST_PREF_KEY || event.key === null) {
                 this.syncRestPreference();
             }
+            if (event.key === CYCLE_PROGRESS_KEY || event.key === null) {
+                this.syncCycleProgress();
+            }
         };
         this.handleVisibilityChange = () => {
             if (document.visibilityState === "hidden") {
@@ -271,6 +304,7 @@ class FitnessTracker {
             } else {
                 this.syncFromStorage();
                 this.syncRestPreference();
+                this.syncCycleProgress();
                 this.updateTimers();
                 this.scheduleNextTick();
             }
@@ -282,6 +316,7 @@ class FitnessTracker {
         this.handleResume = () => {
             this.syncFromStorage();
             this.syncRestPreference();
+            this.syncCycleProgress();
             this.updateTimers();
             this.scheduleNextTick();
         };
@@ -446,6 +481,49 @@ class FitnessTracker {
         this.scheduleNextTick();
     }
 
+    private getCycleStatus(): CycleStatus {
+        return resolveCycleStatus(this.program, this.log.history, this.cycleProgress);
+    }
+
+    private persistCycleProgress(progress: CycleProgress): void {
+        this.cycleProgress = progress;
+        saveCycleProgress(this.storage, this.cookies, progress);
+    }
+
+    private syncCycleProgress(): void {
+        const next = loadCycleProgress(this.storage, this.cookies);
+        const same = next?.program === this.cycleProgress?.program
+            && next?.dayIndex === this.cycleProgress?.dayIndex
+            && next?.dayName === this.cycleProgress?.dayName
+            && next?.completedAt === this.cycleProgress?.completedAt;
+        if (same) return;
+        this.cycleProgress = next;
+        if (!this.log.active) {
+            this.render();
+        }
+    }
+
+    private markDayCompleted(dayIndex: number): void {
+        if (this.log.active) return;
+        const day = this.program.days[dayIndex];
+        if (!day) return;
+        const progress: CycleProgress = {
+            program: this.program.title,
+            dayIndex,
+            dayName: day.name,
+            completedAt: Date.now(),
+        };
+        this.persistCycleProgress(progress);
+        const nextIndex = (dayIndex + 1) % this.program.days.length;
+        const nextDay = this.program.days[nextIndex];
+        this.dayIndex = nextIndex;
+        this.render();
+        this.screen.querySelector<HTMLButtonElement>(".cycle-day-option[aria-pressed='true']")?.focus({ preventScroll: true });
+        this.announce(nextDay
+            ? `Marked ${day.name} done · Up next: ${nextDay.name}.`
+            : `Marked ${day.name} done.`);
+    }
+
     private announce(message: string): void {
         window.clearTimeout(this.noticeTimeout);
         if (this.noticeFrame !== undefined) {
@@ -561,6 +639,10 @@ class FitnessTracker {
         const day = this.program.days[this.dayIndex];
         if (!plan || !day) return;
 
+        const cycleStatus = this.getCycleStatus();
+        const isUpNext = cycleStatus.lastCompleted !== null && this.dayIndex === cycleStatus.nextDayIndex;
+        const isLastDone = cycleStatus.lastCompleted?.dayIndex === this.dayIndex;
+
         const layout = node("div", "workspace-grid dashboard-grid");
         const main = node("div", "stack");
         const setCount = plan.reduce((sum, exercise) => sum + exercise.sets.length, 0);
@@ -568,14 +650,26 @@ class FitnessTracker {
         const heroContent = node("div", "hero-content");
         const kicker = node("p", "hero-kicker");
         kicker.append(icon("layers"), document.createTextNode(this.program.title));
+        if (isUpNext) {
+            kicker.append(node("span", "hero-badge is-next", "Up next"));
+        } else if (isLastDone) {
+            kicker.append(node("span", "hero-badge is-last", "Last done"));
+        }
         const start = button("Start workout", "primary start-button", () => this.startWorkout(), "arrow");
         start.disabled = setCount === 0;
         heroContent.append(
             kicker,
             node("h2", "", day.name),
             node("p", "hero-meta", `${plan.filter(exercise => exercise.sets.length).length} exercises · ${setCount} sets`),
-            start,
         );
+        if (cycleStatus.lastCompleted) {
+            const when = formatShortCompletedDate(cycleStatus.lastCompleted.completedAt);
+            const lastText = when
+                ? `Last completed: ${cycleStatus.lastCompleted.dayName} · ${when}`
+                : `Last completed: ${cycleStatus.lastCompleted.dayName}`;
+            heroContent.append(node("p", "hero-last", lastText));
+        }
+        heroContent.append(start);
         const mark = node("div", "hero-mark");
         mark.setAttribute("aria-hidden", "true");
         mark.append(icon("lift"));
@@ -583,7 +677,6 @@ class FitnessTracker {
         main.append(hero, this.exercisePreview(plan));
         layout.append(main, this.dayPicker());
         this.screen.append(layout);
-        this.centerActiveDayPill();
     }
 
     private exercisePreview(plan: readonly PlannedExercise[]): HTMLElement {
@@ -611,30 +704,142 @@ class FitnessTracker {
     }
 
     private dayPicker(): HTMLElement {
-        const picker = node("section", "card sidebar-card");
-        picker.append(node("h2", "card-heading", "Program days"));
-        const list = node("div", "day-list");
-        this.program.days.forEach((day, index) => {
-            const item = button(day.name, "day-option", () => {
-                this.dayIndex = index;
-                this.render();
-                this.screen.querySelector<HTMLButtonElement>(".day-option[aria-pressed='true']")?.focus({ preventScroll: true });
-            }, "right");
-            item.setAttribute("aria-pressed", String(index === this.dayIndex));
-            list.append(item);
-        });
-        picker.append(list);
-        return picker;
-    }
+        const cycleStatus = this.getCycleStatus();
+        const hasLast = cycleStatus.lastCompleted !== null;
+        const picker = node("section", "card sidebar-card cycle-picker");
 
-    private centerActiveDayPill(): void {
-        const list = this.screen.querySelector<HTMLElement>(".day-list");
-        const active = list?.querySelector<HTMLElement>(".day-option[aria-pressed='true']");
-        if (!list || !active || list.scrollWidth <= list.clientWidth) return;
-        const listRect = list.getBoundingClientRect();
-        const activeRect = active.getBoundingClientRect();
-        const targetLeft = list.scrollLeft + (activeRect.left - listRect.left) - (list.clientWidth - active.offsetWidth) / 2;
-        list.scrollLeft = Math.max(0, targetLeft);
+        const head = node("div", "cycle-picker-head");
+        head.append(node("h2", "card-heading", this.groupedDays.grouped ? "Program cycle" : "Program days"));
+        if (hasLast && this.dayIndex !== cycleStatus.nextDayIndex) {
+            const jump = button("Up next", "cycle-jump", () => {
+                this.dayIndex = cycleStatus.nextDayIndex;
+                this.render();
+                this.screen.querySelector<HTMLButtonElement>(".cycle-day-option[aria-pressed='true']")?.focus({ preventScroll: true });
+            }, "arrow");
+            jump.setAttribute("aria-label", `Jump to up next: ${cycleStatus.nextDayName}`);
+            head.append(jump);
+        }
+        picker.append(head);
+
+        const tracker = node("div", "cycle-tracker");
+        if (cycleStatus.lastCompleted) {
+            const when = formatShortCompletedDate(cycleStatus.lastCompleted.completedAt);
+            const lastRow = node("div", "cycle-tracker-row");
+            lastRow.append(
+                node("span", "cycle-tracker-label", "Last"),
+                node("strong", "cycle-tracker-value", cycleStatus.lastCompleted.dayName),
+            );
+            if (when) lastRow.append(node("span", "cycle-tracker-date", when));
+
+            const nextRow = node("div", "cycle-tracker-row is-next");
+            nextRow.append(
+                node("span", "cycle-tracker-label", "Next"),
+                node("strong", "cycle-tracker-value", cycleStatus.nextDayName),
+            );
+            tracker.append(lastRow, nextRow);
+        } else {
+            tracker.append(node("p", "cycle-tracker-empty", "Finish a workout or mark a day done to track your next cycle."));
+        }
+        picker.append(tracker);
+
+        const activeGroupIndex = Math.max(
+            0,
+            this.groupedDays.groups.findIndex(group => group.days.some(day => day.index === this.dayIndex)),
+        );
+        const activeGroup = this.groupedDays.groups[activeGroupIndex] ?? this.groupedDays.groups[0];
+
+        if (this.groupedDays.grouped) {
+            const tabs = node("div", "cycle-tabs");
+            tabs.setAttribute("role", "group");
+            tabs.setAttribute("aria-label", "Select cycle");
+            this.groupedDays.groups.forEach((group, groupIndex) => {
+                const isSelected = groupIndex === activeGroupIndex;
+                const containsNext = hasLast && group.days.some(day => day.index === cycleStatus.nextDayIndex);
+                const tab = node("button", `cycle-tab${containsNext ? " has-next" : ""}`);
+                tab.type = "button";
+                tab.dataset.cycleIndex = String(groupIndex);
+                tab.setAttribute("aria-pressed", String(isSelected));
+                tab.append(node("span", "cycle-tab-label", group.label));
+                if (containsNext) {
+                    const dot = node("span", "cycle-tab-dot");
+                    dot.setAttribute("aria-hidden", "true");
+                    tab.append(dot, node("span", "sr-only", " (up next)"));
+                }
+                tab.addEventListener("click", () => {
+                    this.dayIndex = pickDayInCycle(
+                        this.groupedDays.groups,
+                        groupIndex,
+                        this.dayIndex,
+                        hasLast ? cycleStatus.nextDayIndex : null,
+                    );
+                    this.render();
+                    this.screen.querySelector<HTMLButtonElement>(`.cycle-tab[data-cycle-index='${groupIndex}']`)?.focus({ preventScroll: true });
+                });
+                tabs.append(tab);
+            });
+            picker.append(tabs);
+        }
+
+        const dayList = node("div", `cycle-days${this.groupedDays.grouped ? "" : " is-flat"}`);
+        dayList.setAttribute("role", "group");
+        dayList.setAttribute("aria-label", activeGroup ? `${activeGroup.label} workouts` : "Program workouts");
+        for (const day of activeGroup?.days ?? []) {
+            const plan = this.plans[day.index] ?? [];
+            const exerciseCount = plan.filter(exercise => exercise.sets.length > 0).length;
+            const setCount = plan.reduce((sum, exercise) => sum + exercise.sets.length, 0);
+            const isSelected = day.index === this.dayIndex;
+            const isUpNext = hasLast && day.index === cycleStatus.nextDayIndex;
+            const isLast = cycleStatus.lastCompleted?.dayIndex === day.index;
+
+            const item = node("button", "cycle-day-option");
+            item.type = "button";
+            item.dataset.dayIndex = String(day.index);
+            item.setAttribute("aria-pressed", String(isSelected));
+
+            const copy = node("span", "cycle-day-copy");
+            copy.append(
+                node("strong", "cycle-day-name", day.shortName),
+                node("span", "cycle-day-meta", `${exerciseCount} exercises · ${setCount} sets`),
+            );
+
+            const trail = node("span", "cycle-day-trail");
+            if (isUpNext) {
+                trail.append(node("span", "cycle-badge is-next", "Up next"));
+            } else if (isLast) {
+                trail.append(node("span", "cycle-badge is-last", "Last"));
+            }
+            trail.append(icon("right"));
+
+            item.append(copy, trail);
+            item.addEventListener("click", () => {
+                this.dayIndex = day.index;
+                this.render();
+                this.screen.querySelector<HTMLButtonElement>(`.cycle-day-option[data-day-index='${day.index}']`)?.focus({ preventScroll: true });
+            });
+            dayList.append(item);
+        }
+        picker.append(dayList);
+
+        if (!this.log.active) {
+            const currentDay = this.program.days[this.dayIndex];
+            if (currentDay) {
+                const footer = node("div", "cycle-picker-footer");
+                if (cycleStatus.lastCompleted?.dayIndex === this.dayIndex) {
+                    const doneNote = node("span", "cycle-done-note");
+                    doneNote.append(icon("check"), document.createTextNode("Marked as last completed"));
+                    footer.append(doneNote);
+                } else {
+                    const markBtn = button("Mark as last done", "outline compact-btn cycle-mark-btn", () => {
+                        this.markDayCompleted(this.dayIndex);
+                    }, "check");
+                    markBtn.setAttribute("aria-label", `Mark ${currentDay.name} as last completed workout`);
+                    footer.append(markBtn);
+                }
+                picker.append(footer);
+            }
+        }
+
+        return picker;
     }
 
     private startWorkout(): void {
@@ -714,10 +919,11 @@ class FitnessTracker {
         if (!session) return;
         const matched = matchesProgram(session, this.program, this.plans);
         const shouldSave = saveToHistory && session.sets.length > 0;
+        const finishedAt = Date.now();
         const nextHistory = shouldSave
             ? (() => {
                 const { drafts: _drafts, exerciseIndex: _exerciseIndex, ...finished } = session;
-                return [{ ...finished, finishedAt: Date.now() }, ...this.log.history];
+                return [{ ...finished, finishedAt }, ...this.log.history];
             })()
             : this.log.history;
 
@@ -732,6 +938,12 @@ class FitnessTracker {
         if (shouldSave) {
             this.view = "history";
             if (matched) {
+                this.persistCycleProgress({
+                    program: this.program.title,
+                    dayIndex: session.dayIndex,
+                    dayName: session.name,
+                    completedAt: finishedAt,
+                });
                 this.dayIndex = (session.dayIndex + 1) % this.program.days.length;
             }
         }
@@ -1438,6 +1650,19 @@ class FitnessTracker {
                     this.dayIndex = nextActive.dayIndex;
                 }
                 this.reconcileRestNotification(nextActive);
+            } else {
+                const cycleStatus = this.getCycleStatus();
+                if (cycleStatus.shouldPersist && cycleStatus.lastCompleted) {
+                    this.persistCycleProgress({
+                        program: this.program.title,
+                        dayIndex: cycleStatus.lastCompleted.dayIndex,
+                        dayName: cycleStatus.lastCompleted.dayName,
+                        completedAt: cycleStatus.lastCompleted.completedAt,
+                    });
+                    if (!nextActive) {
+                        this.dayIndex = cycleStatus.nextDayIndex;
+                    }
+                }
             }
             this.render();
         } catch {
@@ -1446,10 +1671,28 @@ class FitnessTracker {
     }
 
     private deleteHistorySession(sessionId: string): void {
+        const deleted = this.log.history.find(session => session.id === sessionId);
         const nextHistory = this.log.history.filter(session => session.id !== sessionId);
         if (nextHistory.length === this.log.history.length) return;
         const status = this.commitLog({ ...this.log, history: nextHistory }, "Workout deleted from History.");
         if (status === "conflict" || status === "aborted") return;
+        if (deleted
+            && this.cycleProgress
+            && deleted.program === this.cycleProgress.program
+            && (deleted.finishedAt ?? deleted.startedAt) === this.cycleProgress.completedAt) {
+            const recomputed = resolveCycleStatus(this.program, nextHistory, null);
+            if (recomputed.lastCompleted) {
+                this.persistCycleProgress({
+                    program: this.program.title,
+                    dayIndex: recomputed.lastCompleted.dayIndex,
+                    dayName: recomputed.lastCompleted.dayName,
+                    completedAt: recomputed.lastCompleted.completedAt,
+                });
+            } else {
+                this.cycleProgress = null;
+                clearCycleProgress(this.storage, this.cookies);
+            }
+        }
         this.pendingDeleteId = null;
         this.openHistoryIds.delete(sessionId);
         this.render();
@@ -1601,7 +1844,6 @@ class FitnessTracker {
         }
         layout.append(main, this.dayPicker());
         this.screen.append(layout);
-        this.centerActiveDayPill();
     }
 }
 

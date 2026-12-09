@@ -1,4 +1,5 @@
 import {
+    isNonEmptyString,
     isRecord,
     parseTrainingMaxFile,
     parseWorkoutProgram,
@@ -11,6 +12,9 @@ export const STORAGE_KEY = "fitness-tracker-v10-workout-log-v1";
 export const CORRUPTED_BACKUP_KEY = `${STORAGE_KEY}:corrupted-backup`;
 export const REST_PREF_KEY = "fitness-tracker-rest-seconds-v1";
 export const PROGRAM_CACHE_KEY = "fitness-tracker-program-cache-v1";
+export const CYCLE_PROGRESS_KEY = "fitness-tracker-cycle-progress-v1";
+export const CYCLE_COOKIE_NAME = "ft_last_cycle";
+export const CYCLE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 export const DEFAULT_REST_SECONDS = 120;
 export const MIN_REST_SECONDS = 15;
 export const MAX_REST_SECONDS = 600;
@@ -20,6 +24,18 @@ export interface StorageLike {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
     removeItem(key: string): void;
+}
+
+export interface CookieStoreLike {
+    read(): string;
+    write(cookie: string): void;
+}
+
+export interface CycleProgress {
+    program: string;
+    dayIndex: number;
+    dayName: string;
+    completedAt: number;
 }
 
 export type LoadLogStatus = "empty" | "ok" | "corrupted" | "unavailable";
@@ -67,6 +83,162 @@ export function getBrowserStorage(): StorageLike | null {
         return typeof localStorage === "undefined" ? null : localStorage;
     } catch {
         return null;
+    }
+}
+
+export function getBrowserCookieStore(): CookieStoreLike | null {
+    try {
+        if (typeof document === "undefined") return null;
+        const secure = typeof location !== "undefined" && location.protocol === "https:";
+        return {
+            read: () => document.cookie,
+            write: (cookie: string) => {
+                document.cookie = secure ? `${cookie}; Secure` : cookie;
+            },
+        };
+    } catch {
+        return null;
+    }
+}
+
+function parseCycleProgressValue(raw: string | null): CycleProgress | null {
+    if (!raw || !raw.trim()) return null;
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        return null;
+    }
+    if (!isRecord(parsed)) return null;
+    const program = parsed.p ?? parsed.program;
+    const dayIndex = parsed.i ?? parsed.dayIndex;
+    const dayName = parsed.n ?? parsed.dayName;
+    const completedAt = parsed.t ?? parsed.completedAt;
+    if (!isNonEmptyString(program)
+        || !isNonEmptyString(dayName)
+        || !Number.isInteger(dayIndex)
+        || Number(dayIndex) < 0
+        || typeof completedAt !== "number"
+        || !Number.isFinite(completedAt)
+        || completedAt <= 0) {
+        return null;
+    }
+    return {
+        program: program.trim(),
+        dayIndex: Number(dayIndex),
+        dayName: dayName.trim(),
+        completedAt,
+    };
+}
+
+function serializeCycleProgress(progress: CycleProgress): string {
+    return JSON.stringify({
+        p: progress.program,
+        i: progress.dayIndex,
+        n: progress.dayName,
+        t: progress.completedAt,
+    });
+}
+
+function readCookieValue(cookieHeader: string, name: string): string | null {
+    const prefix = `${name}=`;
+    for (const part of cookieHeader.split(";")) {
+        const trimmed = part.trim();
+        if (!trimmed.startsWith(prefix)) continue;
+        const encoded = trimmed.slice(prefix.length);
+        try {
+            return decodeURIComponent(encoded);
+        } catch {
+            return null;
+        }
+    }
+    return null;
+}
+
+export function loadCycleProgress(
+    storage: StorageLike | null,
+    cookies: CookieStoreLike | null = null,
+): CycleProgress | null {
+    let fromStorage: CycleProgress | null = null;
+    if (storage) {
+        try {
+            fromStorage = parseCycleProgressValue(storage.getItem(CYCLE_PROGRESS_KEY));
+        } catch {
+            fromStorage = null;
+        }
+    }
+
+    let fromCookie: CycleProgress | null = null;
+    if (cookies) {
+        try {
+            const cookieRaw = readCookieValue(cookies.read(), CYCLE_COOKIE_NAME);
+            fromCookie = parseCycleProgressValue(cookieRaw);
+        } catch {
+            fromCookie = null;
+        }
+    }
+
+    if (fromStorage && fromCookie) {
+        return fromCookie.completedAt > fromStorage.completedAt ? fromCookie : fromStorage;
+    }
+    return fromStorage ?? fromCookie;
+}
+
+export function saveCycleProgress(
+    storage: StorageLike | null,
+    cookies: CookieStoreLike | null,
+    progress: CycleProgress,
+): boolean {
+    if (!isNonEmptyString(progress.program)
+        || !isNonEmptyString(progress.dayName)
+        || !Number.isInteger(progress.dayIndex)
+        || progress.dayIndex < 0
+        || !Number.isFinite(progress.completedAt)
+        || progress.completedAt <= 0) {
+        return false;
+    }
+    const serialized = serializeCycleProgress(progress);
+    let wroteAny = false;
+
+    if (storage) {
+        try {
+            storage.setItem(CYCLE_PROGRESS_KEY, serialized);
+            wroteAny = true;
+        } catch {
+            // Non-critical if cookie succeeds.
+        }
+    }
+
+    if (cookies) {
+        try {
+            const cookie = `${CYCLE_COOKIE_NAME}=${encodeURIComponent(serialized)}; path=/; max-age=${CYCLE_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+            cookies.write(cookie);
+            wroteAny = true;
+        } catch {
+            // Ignore cookie write failures if blocked.
+        }
+    }
+
+    return wroteAny;
+}
+
+export function clearCycleProgress(
+    storage: StorageLike | null,
+    cookies: CookieStoreLike | null,
+): void {
+    if (storage) {
+        try {
+            storage.removeItem(CYCLE_PROGRESS_KEY);
+        } catch {
+            // Ignore cleanup errors.
+        }
+    }
+    if (cookies) {
+        try {
+            cookies.write(`${CYCLE_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`);
+        } catch {
+            // Ignore cleanup errors.
+        }
     }
 }
 
