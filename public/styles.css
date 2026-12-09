@@ -95,7 +95,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 /* Navigation rail & mobile bottom tab bar */
 .rail { position: fixed; z-index: 3; inset: auto 0 0; }
-.brand, .rail-footer { display: none; }
+.brand { display: none; }
 .navigation {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -823,8 +823,6 @@ details[open] .history-summary > .icon:last-child { transform: rotate(90deg); }
     }
     .brand { display: flex; align-items: center; gap: 9px; padding-inline: 4px; font-size: .96rem; font-weight: 780; letter-spacing: -.025em; }
     .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); color: #faf4ef; background: var(--accent-btn); }
-    .rail-footer { margin-top: auto; padding-inline: 6px; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .73rem; }
-    .local-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
     .navigation { display: grid; grid-template-columns: 1fr; gap: 5px; border: 0; padding: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
     .navigation button { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 44px; padding-inline: 12px; font-size: .84rem; }
     .app-content { margin-left: var(--side); padding: 34px 28px 36px; }

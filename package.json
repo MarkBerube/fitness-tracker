@@ -1,7 +1,7 @@
 {
-  "name": "privacy-first-fitness-tracker",
+  "name": "fitness-tracker",
   "version": "2.0.0",
-  "description": "A privacy-first workout checklist with percentage-based weight calculations.",
+  "description": "A mobile-first strength training workout tracker with adaptive weight and rep recommendations.",
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json && node scripts/copy-workouts.mjs",
@@ -15,8 +15,7 @@
     "fitness",
     "workout",
     "strength-training",
-    "typescript",
-    "privacy"
+    "typescript"
   ],
   "license": "MIT",
   "engines": {
