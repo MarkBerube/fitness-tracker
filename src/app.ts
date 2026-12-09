@@ -1,4 +1,5 @@
 import {
+    buildExtraSetId,
     formatWeight,
     type TrainingMax,
     type WeightUnit,
@@ -14,8 +15,11 @@ import {
     formatShortCompletedDate,
     getDefaultSetValues,
     getExerciseTopE1rm,
+    getExtraSetCount,
+    getSessionPlan,
     groupProgramDays,
     matchesProgram,
+    MAX_EXTRA_SETS_PER_EXERCISE,
     pickDayInCycle,
     resolveCycleStatus,
     type CycleStatus,
@@ -91,6 +95,7 @@ const ICON_SHAPES = new Map<string, readonly SvgShape[]>([
     ["download", [{ tag: "path", d: "M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" }]],
     ["upload", [{ tag: "path", d: "M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" }]],
     ["trash", [{ tag: "path", d: "M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" }]],
+    ["plus", [{ tag: "path", d: "M12 5v14M5 12h14" }]],
     ["x", [{ tag: "path", d: "M18 6 6 18M6 6l12 12" }]],
 ]);
 
@@ -893,7 +898,8 @@ class FitnessTracker {
         this.flushDraftSave();
         if (this.log.active !== session) return;
         const matched = matchesProgram(session, this.program, this.plans);
-        const plan = matched ? this.plans[session.dayIndex] : undefined;
+        const basePlan = matched ? this.plans[session.dayIndex] : undefined;
+        const plan = basePlan ? getSessionPlan(basePlan, session) : undefined;
         const total = plan?.reduce((sum, exercise) => sum + exercise.sets.length, 0) ?? 0;
         if (matched && session.sets.length > 0 && session.sets.length >= total) {
             this.completeWorkout(true);
@@ -939,7 +945,7 @@ class FitnessTracker {
         const finishedAt = Date.now();
         const nextHistory = shouldSave
             ? (() => {
-                const { drafts: _drafts, exerciseIndex: _exerciseIndex, ...finished } = session;
+                const { drafts: _drafts, exerciseIndex: _exerciseIndex, extraSets: _extraSets, ...finished } = session;
                 return [{ ...finished, finishedAt }, ...this.log.history];
             })()
             : this.log.history;
@@ -1028,9 +1034,71 @@ class FitnessTracker {
         this.focusHeading();
     }
 
+    private addSetToExercise(session: ActiveWorkout, exerciseIndex: number): void {
+        this.flushDraftSave();
+        if (this.log.active !== session) return;
+        const basePlan = this.plans[session.dayIndex];
+        const baseExercise = basePlan?.[exerciseIndex];
+        if (!baseExercise || baseExercise.sets.length === 0) return;
+
+        const currentExtra = getExtraSetCount(session, exerciseIndex, baseExercise.name);
+        if (currentExtra >= MAX_EXTRA_SETS_PER_EXERCISE) return;
+        const nextExtra = currentExtra + 1;
+        const nextExtraSets: Record<string, number> = {
+            ...(session.extraSets ?? {}),
+            [String(exerciseIndex)]: nextExtra,
+        };
+        const newSetId = buildExtraSetId(session.dayIndex, exerciseIndex, nextExtra - 1);
+        const newSetNumber = baseExercise.sets.length + nextExtra;
+        const nextActive: ActiveWorkout = { ...session, extraSets: nextExtraSets };
+        const status = this.commitLog(
+            { ...this.log, active: nextActive },
+            `Added Set ${newSetNumber} to ${baseExercise.name}.`,
+        );
+        if (status === "conflict" || status === "aborted") return;
+        this.sessionConfirm = null;
+        this.render();
+        const input = document.getElementById(`${newSetId}-weight`);
+        input?.scrollIntoView({ block: "nearest" });
+        input?.focus({ preventScroll: true });
+    }
+
+    private removeExtraSetFromExercise(session: ActiveWorkout, exerciseIndex: number): void {
+        this.flushDraftSave();
+        if (this.log.active !== session) return;
+        const basePlan = this.plans[session.dayIndex];
+        const baseExercise = basePlan?.[exerciseIndex];
+        if (!baseExercise) return;
+
+        const currentExtra = getExtraSetCount(session, exerciseIndex, baseExercise.name);
+        if (currentExtra <= 0) return;
+        const trailingId = buildExtraSetId(session.dayIndex, exerciseIndex, currentExtra - 1);
+        if (session.sets.some(item => item.setId === trailingId)) return;
+
+        const nextExtraSets: Record<string, number> = { ...(session.extraSets ?? {}) };
+        if (currentExtra - 1 > 0) nextExtraSets[String(exerciseIndex)] = currentExtra - 1;
+        else delete nextExtraSets[String(exerciseIndex)];
+
+        const nextDrafts = { ...session.drafts };
+        delete nextDrafts[trailingId];
+
+        const { extraSets: _prevExtra, ...restSession } = session;
+        const nextActive: ActiveWorkout = {
+            ...restSession,
+            drafts: nextDrafts,
+            ...(Object.keys(nextExtraSets).length > 0 ? { extraSets: nextExtraSets } : {}),
+        };
+        const status = this.commitLog({ ...this.log, active: nextActive }, "Removed extra set.");
+        if (status === "conflict" || status === "aborted") return;
+        this.sessionConfirm = null;
+        this.render();
+        this.screen.querySelector<HTMLButtonElement>(".add-set-btn")?.focus({ preventScroll: true });
+    }
+
     private renderLogger(session: ActiveWorkout): void {
-        const plan = this.plans[session.dayIndex];
-        if (!plan) return;
+        const basePlan = this.plans[session.dayIndex];
+        if (!basePlan) return;
+        const plan = getSessionPlan(basePlan, session);
         const index = plan[session.exerciseIndex]?.sets.length
             ? session.exerciseIndex
             : plan.findIndex(exercise => exercise.sets.length > 0);
@@ -1220,8 +1288,23 @@ class FitnessTracker {
             const setRecommendation = set.id === nextWork?.id && activeRecommendation?.learned ? activeRecommendation : null;
             table.append(this.renderSet(set, exercise, previous, done.get(set.id), session, set.id === next?.id, setRecommendation));
         }
+
+        const extraCount = getExtraSetCount(session, index, exercise.name);
+        const trailingExtraId = extraCount > 0 ? buildExtraSetId(session.dayIndex, index, extraCount - 1) : null;
+        const canRemoveTrailing = trailingExtraId !== null && !done.has(trailingExtraId);
+        const setActions = node("div", "set-table-actions");
+        const addSetBtn = button("Add set", "outline compact-btn add-set-btn", () => this.addSetToExercise(session, index), "plus");
+        addSetBtn.disabled = extraCount >= MAX_EXTRA_SETS_PER_EXERCISE;
+        addSetBtn.setAttribute("aria-label", `Add another set to ${exercise.name}`);
+        setActions.append(addSetBtn);
+        if (canRemoveTrailing) {
+            const removeBtn = button("Remove extra", "outline danger compact-btn", () => this.removeExtraSetFromExercise(session, index), "x");
+            removeBtn.setAttribute("aria-label", `Remove added set ${exercise.sets.length} from ${exercise.name}`);
+            setActions.append(removeBtn);
+        }
+
         const legend = node("p", "logger-note", "RIR = reps in reserve. Tap a logged set to edit.");
-        card.append(table, legend);
+        card.append(table, setActions, legend);
 
         if (exerciseDone === exercise.sets.length) {
             const footer = node("div", "exercise-footer");

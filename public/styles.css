@@ -663,6 +663,8 @@ h1 { font-size: 1.85rem; line-height: 1.1; font-weight: 800; letter-spacing: -.0
 .log-set[aria-pressed="true"] { background: var(--green-solid); border-color: var(--green-solid); color: #f3faf6; }
 .log-set[aria-pressed="true"]:hover { color: #f3faf6; border-color: var(--green); }
 .set-edit-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.set-table-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 10px 0; }
+.add-set-btn { flex: 1 1 140px; }
 .logger-note { margin: 12px 12px 14px; color: var(--muted); font-size: .74rem; }
 .exercise-footer { padding: 0 12px 14px; }
 .next-cta { width: 100%; min-height: 48px; font-size: .9rem; }
@@ -803,6 +805,8 @@ details[open] .history-summary > .icon:last-child { transform: rotate(90deg); }
     .set-input { min-height: 44px; padding: 0 4px; }
     .log-set { width: 46px; min-height: 44px; align-self: center; }
     .set-edit-actions { padding: 2px 4px 0; }
+    .set-table-actions { padding: 10px 16px 0; }
+    .add-set-btn { flex: 0 0 auto; }
     .recommendation { margin-inline: 16px; }
 }
 

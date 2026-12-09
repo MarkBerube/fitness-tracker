@@ -26,7 +26,11 @@ test("loads the V10 cycles in order with kg bench and lb accessories", async () 
     const thirdCycle = planDay(data.days[7], 7, new Map()).find(exercise => exercise.name === bench.name);
     assert.equal(thirdCycle.sets[2].rir, 0);
     assert.equal(weightUnit("Seated Plate-Loaded Machine Chest Press"), "lb");
-    assert.equal(upper.find(exercise => exercise.name === "Chin-Up").sets[0].weight, 0);
+    const chins = upper.find(exercise => exercise.name === "Chin-Up");
+    assert.equal(chins.sets.length, 6);
+    assert.deepEqual([chins.sets[0].weight, chins.sets[0].reps, chins.sets[0].maxReps, chins.sets[0].rir], [0, 3, 5, 2]);
+    assert.ok(upper.some(exercise => exercise.name === "Cable Lateral Raise"));
+    assert.ok(!upper.some(exercise => /dumbbell lateral raise/i.test(exercise.name)));
 });
 
 test("keeps the program target until there is a working set with actual RIR", () => {
@@ -558,4 +562,40 @@ test("applies calendar-time detraining moderation safely on layoffs without cras
     const lightLayoff = recommendSet(latRaise, [{ weight: 15, reps: 16, rir: 2, loggedAt: now - 25 * DAY }]);
     assert.equal(lightLayoff.weight, 15);
     assert.ok(lightLayoff.reps < 16 && lightLayoff.reps >= 12);
+});
+
+test("tweaks weight and reps mid-session and next-session when logged RIR is much higher than goal (e.g. 4-5 RIR vs 2 RIR)", () => {
+    // Loaded range lift with no history: 100 x 15 @ 4 RIR on 10-15 @ 2 RIR bumps weight instead of holding 100 x 15
+    const legExt = { weight: null, reps: 10, maxReps: 15, rir: 2, bodyweight: false, unit: "lb" };
+    const easySet1 = recommendSet(legExt, [], [{ weight: 100, reps: 15, rir: 4 }]);
+    assert.ok(easySet1.weight > 100, `expected load increase above 100 lb, got ${easySet1.weight}`);
+    assert.ok(easySet1.reps >= 10 && easySet1.reps <= 15, `expected reps in 10-15, got ${easySet1.reps}`);
+
+    // Loaded lift WITH prior history: 180 x 8 @ 5 RIR today is not drowned out by older 180 x 8 @ 2 RIR history
+    const squat = { weight: null, reps: 6, maxReps: 10, rir: 2, bodyweight: false, unit: "lb", exerciseName: "Pendulum Squat" };
+    const easyWithHistory = recommendSet(
+        squat,
+        [{ weight: 180, reps: 8, rir: 2 }],
+        [{ weight: 180, reps: 8, rir: 5 }],
+    );
+    assert.ok(easyWithHistory.weight > 180, `expected load bump above 180 lb after 5 RIR, got ${easyWithHistory.weight}`);
+    assert.ok(easyWithHistory.reps >= 6 && easyWithHistory.reps <= 10, `expected reps in 6-10, got ${easyWithHistory.reps}`);
+
+    // Weighted Chin-Up (3-5 @ 2 RIR): 4 reps @ 5 RIR bumps added weight cleanly into 3-5 @ 2 RIR
+    const chins = { weight: 0, reps: 3, maxReps: 5, rir: 2, bodyweight: true, loadable: true, unit: "lb" };
+    const easyChins = recommendSet(chins, [], [{ weight: 10, reps: 4, rir: 5 }]);
+    assert.ok(easyChins.weight > 10, `expected added weight bump above 10 lb, got ${easyChins.weight}`);
+    assert.ok(easyChins.reps >= 3 && easyChins.reps <= 5, `expected reps in 3-5, got ${easyChins.reps}`);
+
+    // Light isolation where +5 lb is too steep: 15 lb x 15 @ 5 RIR increases rep target instead of changing nothing
+    const cableLat = { weight: null, reps: 12, maxReps: 20, rir: 2, bodyweight: false, unit: "lb" };
+    const easyCable = recommendSet(cableLat, [{ weight: 15, reps: 15, rir: 2 }], [{ weight: 15, reps: 15, rir: 5 }]);
+    assert.ok(easyCable.weight > 15 || easyCable.reps > 15, `expected weight or rep bump after 5 RIR, got ${easyCable.weight} x ${easyCable.reps}`);
+
+    // Between-session Set 1 after a 5 RIR session is not pulled back down by older 2 RIR history
+    const nextSession = recommendSet(squat, [
+        { weight: 180, reps: 8, rir: 5 },
+        { weight: 180, reps: 8, rir: 2 },
+    ]);
+    assert.ok(nextSession.weight > 180 || nextSession.reps >= 10, `expected next-session bump after 5 RIR, got ${nextSession.weight} x ${nextSession.reps}`);
 });

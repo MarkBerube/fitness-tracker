@@ -150,3 +150,7 @@ export function formatWeight(weight: number): string {
 export function buildSetId(dayIndex: number, workoutIndex: number, setIndex: number): string {
     return `day${dayIndex}-workout${workoutIndex}-set${setIndex}`;
 }
+
+export function buildExtraSetId(dayIndex: number, workoutIndex: number, extraIndex: number): string {
+    return `day${dayIndex}-workout${workoutIndex}-extra${extraIndex}`;
+}

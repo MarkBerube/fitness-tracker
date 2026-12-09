@@ -71,6 +71,7 @@ export interface WorkoutSession {
 export interface ActiveWorkout extends WorkoutSession {
     exerciseIndex: number;
     drafts: Record<string, DraftValues>;
+    extraSets?: Record<string, number>;
 }
 
 export interface WorkoutLog {
@@ -276,14 +277,28 @@ export function parseWorkoutLogData(data: unknown): WorkoutLog {
         const drafts: Record<string, DraftValues> = {};
         if (isRecord(data.active.drafts)) {
             for (const [id, draft] of Object.entries(data.active.drafts)) {
-                if (/^day\d+-workout\d+-set\d+$/.test(id) && isRecord(draft)
+                if (/^day\d+-workout\d+-(set|extra)\d+$/.test(id) && isRecord(draft)
                     && typeof draft.weight === "string" && typeof draft.reps === "string" && typeof draft.rir === "string") {
                     drafts[id] = { weight: draft.weight, reps: draft.reps, rir: draft.rir };
                 }
             }
         }
+        const extraSets: Record<string, number> = {};
+        if (isRecord(data.active.extraSets)) {
+            for (const [key, count] of Object.entries(data.active.extraSets)) {
+                if (/^\d+$/.test(key) && Number.isInteger(count) && Number(count) > 0 && Number(count) <= 20) {
+                    extraSets[key] = Number(count);
+                }
+            }
+        }
         const exerciseIndex = Number.isInteger(data.active.exerciseIndex) ? Math.max(0, Number(data.active.exerciseIndex)) : 0;
-        return { active: { ...session, exerciseIndex, drafts }, history };
+        const active: ActiveWorkout = {
+            ...session,
+            exerciseIndex,
+            drafts,
+            ...(Object.keys(extraSets).length > 0 ? { extraSets } : {}),
+        };
+        return { active, history };
     }
     return { active: null, history };
 }
