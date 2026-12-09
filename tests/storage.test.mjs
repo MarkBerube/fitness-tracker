@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+    clearCycleProgress,
     CORRUPTED_BACKUP_KEY,
+    CYCLE_COOKIE_NAME,
+    CYCLE_PROGRESS_KEY,
     DEFAULT_REST_SECONDS,
     isQuotaError,
     loadCachedProgram,
+    loadCycleProgress,
     loadRestSeconds,
     loadStoredLog,
     parseBackupImport,
@@ -12,6 +16,7 @@ import {
     resolveBootData,
     REST_PREF_KEY,
     saveCachedProgram,
+    saveCycleProgress,
     saveRestSeconds,
     saveStoredLog,
     STORAGE_KEY,
@@ -314,4 +319,74 @@ test("parseBackupImport validates size, JSON syntax, backup structure, empty his
         assert.equal(activeOnly.active?.id, "act-1");
         assert.equal(activeOnly.active?.sets.length, 1);
     }
+});
+
+function createMemoryCookieStore(initial = "") {
+    const jar = new Map();
+    if (initial) {
+        for (const pair of initial.split(";")) {
+            const idx = pair.indexOf("=");
+            if (idx > 0) jar.set(pair.slice(0, idx).trim(), pair.slice(idx + 1).trim());
+        }
+    }
+    return {
+        jar,
+        lastWrite: "",
+        read() {
+            return Array.from(jar.entries()).map(([k, v]) => `${k}=${v}`).join("; ");
+        },
+        write(cookie) {
+            this.lastWrite = cookie;
+            const [first, ...attrs] = cookie.split(";").map(s => s.trim());
+            const eq = first.indexOf("=");
+            if (eq <= 0) return;
+            const key = first.slice(0, eq);
+            const val = first.slice(eq + 1);
+            const expired = attrs.some(a => a.toLowerCase() === "max-age=0");
+            if (expired) jar.delete(key);
+            else jar.set(key, val);
+        },
+    };
+}
+
+test("cycle progress persists to both localStorage and cookie, falls back cleanly, and picks newest", () => {
+    const storage = createMemoryStorage();
+    const cookies = createMemoryCookieStore("other=123");
+    const entry = {
+        program: "V10 Lower Upper Chest-Back",
+        dayIndex: 4,
+        dayName: "Cycle 2 · B Upper",
+        completedAt: 1700000000000,
+    };
+
+    assert.equal(loadCycleProgress(storage, cookies), null);
+    assert.equal(saveCycleProgress(storage, cookies, entry), true);
+    assert.match(cookies.lastWrite, new RegExp(`^${CYCLE_COOKIE_NAME}=`));
+    assert.match(cookies.lastWrite, /SameSite=Lax/);
+    assert.deepEqual(loadCycleProgress(storage, cookies), entry);
+
+    // Cookie survives when localStorage is cleared or unavailable
+    storage.removeItem(CYCLE_PROGRESS_KEY);
+    assert.deepEqual(loadCycleProgress(storage, cookies), entry);
+    assert.deepEqual(loadCycleProgress(null, cookies), entry);
+
+    // Newer localStorage entry overrides older cookie entry
+    const newer = { ...entry, dayIndex: 5, dayName: "Cycle 2 · C Chest and Back", completedAt: 1700000050000 };
+    saveCycleProgress(storage, null, newer);
+    assert.deepEqual(loadCycleProgress(storage, cookies), newer);
+
+    // Newer cookie entry overrides older localStorage entry
+    const newest = { ...entry, dayIndex: 6, dayName: "Cycle 3 · A Lower", completedAt: 1700000100000 };
+    saveCycleProgress(null, cookies, newest);
+    assert.deepEqual(loadCycleProgress(storage, cookies), newest);
+
+    // Corrupt cookie and invalid payloads are ignored safely
+    const badCookies = createMemoryCookieStore(`${CYCLE_COOKIE_NAME}=%E0%A4%A`);
+    assert.equal(loadCycleProgress(null, badCookies), null);
+    assert.equal(saveCycleProgress(storage, cookies, { program: "", dayIndex: 0, dayName: "A", completedAt: 100 }), false);
+    assert.equal(saveCycleProgress(storage, cookies, { program: "P", dayIndex: -1, dayName: "A", completedAt: 100 }), false);
+
+    // Clear removes from both stores
+    clearCycleProgress(storage, cookies);
+    assert.equal(loadCycleProgress(storage, cookies), null);
 });

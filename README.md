@@ -7,10 +7,10 @@ A mobile-first strength training log built with TypeScript. Start a workout from
 ## Privacy model
 
 - The workout and training-max files in `workouts/` are intentionally included in the public project.
-- In-progress workouts, logged sets, rest timer preferences, cached program data, and session history are stored in the visitor's browser with `localStorage`.
+- In-progress workouts, logged sets, rest timer preferences, cached program data, last completed cycle progress, and session history are stored in the visitor's browser with `localStorage` and a first-party cookie (`ft_last_cycle`).
 - The recommendation model fits on the device. Workout logs stay in the browser.
 - JSON backup export and import let you move or back up your history locally without a backend.
-- There are no accounts, analytics, cookies, databases, or write APIs.
+- There are no accounts, analytics, databases, or write APIs.
 - Vercel project-link metadata and environment files are excluded from Git.
 
 Clearing site data removes your local workout history and in-progress workout. Export a JSON backup in **History** if you want a portable copy.
@@ -18,6 +18,7 @@ Clearing site data removes your local workout history and in-progress workout. E
 ## Features
 
 - Mobile-first gym logger with 2-tier set cards, 44px+ touch targets, carry-forward weights, and always-visible rep/RIR target cues
+- Grouped mobile-friendly program cycle selector with cookie + `localStorage` tracking of your last completed day and next up workout
 - Sticky elapsed and adjustable rest countdown timer (`-15s`, `1:00`, `1:30`, `2:00`, `3:00`, `+15s`) with overtime indicator and haptic cue
 - Editable logged sets with Cancel edit and rest-timer preservation, plus resumable workouts with cross-tab conflict detection
 - Session history with per-exercise estimated 1RM (e1RM), inline delete confirmation, and JSON backup export/import

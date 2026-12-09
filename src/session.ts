@@ -1,4 +1,5 @@
-import { formatWeight, type WeightUnit, type WorkoutProgram } from "./core.js";
+import { formatWeight, type WeightUnit, type WorkoutDay, type WorkoutProgram } from "./core.js";
+import type { CycleProgress } from "./storage.js";
 import { estimateOneRepMax, type Recommendation } from "./strength.js";
 import {
     convertWeight,
@@ -9,6 +10,7 @@ import {
     type LoggedSet,
     type PlannedExercise,
     type PlannedSet,
+    type WorkoutSession,
 } from "./workout-log.js";
 
 export interface TimerState {
@@ -222,4 +224,195 @@ export function formatRepTarget(set: PlannedSet): string {
         return `${set.reps}–${set.maxReps}`;
     }
     return `${set.reps}${set.isAmrap ? "+" : ""}`;
+}
+
+export interface ProgramCycleDay {
+    index: number;
+    name: string;
+    shortName: string;
+    cycleName: string | null;
+}
+
+export interface ProgramCycleGroup {
+    label: string;
+    days: ProgramCycleDay[];
+}
+
+export interface GroupedProgramDays {
+    grouped: boolean;
+    groups: ProgramCycleGroup[];
+}
+
+const CYCLE_DAY_SEPARATOR = /^(.+?)\s+[·•]\s+(.+)$/;
+
+export function groupProgramDays(days: readonly WorkoutDay[]): GroupedProgramDays {
+    const parsed = days.map((day, index) => {
+        const match = CYCLE_DAY_SEPARATOR.exec(day.name.trim());
+        const cycleName = match?.[1]?.trim() || null;
+        const shortName = match?.[2]?.trim() || day.name.trim();
+        return { index, name: day.name, shortName, cycleName };
+    });
+
+    const allHaveCycle = parsed.length > 0 && parsed.every(item => item.cycleName !== null);
+    if (allHaveCycle) {
+        const groups: ProgramCycleGroup[] = [];
+        const byLabel = new Map<string, ProgramCycleGroup>();
+        for (const item of parsed) {
+            const label = item.cycleName!;
+            let group = byLabel.get(label);
+            if (!group) {
+                group = { label, days: [] };
+                byLabel.set(label, group);
+                groups.push(group);
+            }
+            group.days.push(item);
+        }
+        if (groups.length >= 2) {
+            return { grouped: true, groups };
+        }
+    }
+
+    return {
+        grouped: false,
+        groups: [{
+            label: "Program days",
+            days: days.map((day, index) => ({
+                index,
+                name: day.name,
+                shortName: day.name,
+                cycleName: null,
+            })),
+        }],
+    };
+}
+
+export function pickDayInCycle(
+    groups: readonly ProgramCycleGroup[],
+    targetGroupIndex: number,
+    currentDayIndex: number,
+    nextDayIndex: number | null,
+): number {
+    const targetGroup = groups[targetGroupIndex];
+    if (!targetGroup || targetGroup.days.length === 0) return currentDayIndex;
+    if (targetGroup.days.some(day => day.index === currentDayIndex)) return currentDayIndex;
+
+    if (nextDayIndex !== null && targetGroup.days.some(day => day.index === nextDayIndex)) {
+        return nextDayIndex;
+    }
+
+    let currentShortName: string | null = null;
+    let currentSlot = 0;
+    for (const group of groups) {
+        const slot = group.days.findIndex(day => day.index === currentDayIndex);
+        if (slot >= 0) {
+            currentShortName = group.days[slot]?.shortName ?? null;
+            currentSlot = slot;
+            break;
+        }
+    }
+
+    if (currentShortName) {
+        const sameName = targetGroup.days.find(day => day.shortName === currentShortName);
+        if (sameName) return sameName.index;
+    }
+
+    return targetGroup.days[Math.min(currentSlot, targetGroup.days.length - 1)]!.index;
+}
+
+export interface ResolvedCycleDay {
+    dayIndex: number;
+    dayName: string;
+    completedAt: number;
+}
+
+export interface CycleStatus {
+    lastCompleted: ResolvedCycleDay | null;
+    nextDayIndex: number;
+    nextDayName: string;
+    shouldPersist: boolean;
+}
+
+function matchProgramDayIndex(program: WorkoutProgram, dayIndex: number, dayName: string): number {
+    if (program.days[dayIndex]?.name === dayName) return dayIndex;
+    const byName = program.days.findIndex(day => day.name === dayName);
+    if (byName >= 0) return byName;
+    if (Number.isInteger(dayIndex) && dayIndex >= 0 && dayIndex < program.days.length) return dayIndex;
+    return -1;
+}
+
+export function resolveCycleStatus(
+    program: WorkoutProgram,
+    history: readonly WorkoutSession[],
+    savedProgress: CycleProgress | null,
+): CycleStatus {
+    let fromHistory: ResolvedCycleDay | null = null;
+    for (const session of history) {
+        if (session.program !== program.title) continue;
+        const matchedIndex = matchProgramDayIndex(program, session.dayIndex, session.name);
+        if (matchedIndex < 0) continue;
+        const completedAt = session.finishedAt ?? session.startedAt;
+        if (!Number.isFinite(completedAt) || completedAt <= 0) continue;
+        if (!fromHistory || completedAt > fromHistory.completedAt) {
+            fromHistory = {
+                dayIndex: matchedIndex,
+                dayName: program.days[matchedIndex]!.name,
+                completedAt,
+            };
+        }
+    }
+
+    let fromSaved: ResolvedCycleDay | null = null;
+    if (savedProgress && savedProgress.program === program.title) {
+        const matchedIndex = matchProgramDayIndex(program, savedProgress.dayIndex, savedProgress.dayName);
+        if (matchedIndex >= 0) {
+            fromSaved = {
+                dayIndex: matchedIndex,
+                dayName: program.days[matchedIndex]!.name,
+                completedAt: savedProgress.completedAt,
+            };
+        }
+    }
+
+    let lastCompleted: ResolvedCycleDay | null = null;
+    let shouldPersist = false;
+    if (fromHistory && fromSaved) {
+        if (fromHistory.completedAt > fromSaved.completedAt) {
+            lastCompleted = fromHistory;
+            shouldPersist = true;
+        } else {
+            lastCompleted = fromSaved;
+        }
+    } else if (fromHistory) {
+        lastCompleted = fromHistory;
+        shouldPersist = true;
+    } else if (fromSaved) {
+        lastCompleted = fromSaved;
+    }
+
+    const nextDayIndex = lastCompleted
+        ? (lastCompleted.dayIndex + 1) % program.days.length
+        : 0;
+    const nextDayName = program.days[nextDayIndex]?.name ?? "";
+
+    return {
+        lastCompleted,
+        nextDayIndex,
+        nextDayName,
+        shouldPersist,
+    };
+}
+
+export function formatShortCompletedDate(timestamp: number, now = Date.now()): string {
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return "";
+    const date = new Date(timestamp);
+    const current = new Date(now);
+    const startOfToday = new Date(current.getFullYear(), current.getMonth(), current.getDate()).getTime();
+    const startOfTarget = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const diffDays = Math.round((startOfToday - startOfTarget) / 86400000);
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    if (date.getFullYear() === current.getFullYear()) {
+        return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    }
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }

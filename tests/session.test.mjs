@@ -7,10 +7,14 @@ import {
     formatRepTarget,
     formatSessionDuration,
     formatSetSummary,
+    formatShortCompletedDate,
     getCarryForwardWeight,
     getDefaultSetValues,
     getExerciseTopE1rm,
+    groupProgramDays,
     matchesProgram,
+    pickDayInCycle,
+    resolveCycleStatus,
 } from "../public/assets/session.js";
 import { mergeWorkoutHistory, parseWorkoutLog, planDay } from "../public/assets/workout-log.js";
 
@@ -341,4 +345,109 @@ test("mergeWorkoutHistory deduplicates by id and keeps newest-first ordering", (
     assert.equal(merged.added, 2);
     assert.deepEqual(merged.history.map(s => s.id), ["s3", "s2", "s1"]);
     assert.equal(merged.history[1].name, "B");
+});
+
+test("groupProgramDays groups multi-cycle programs and falls back for flat day lists", () => {
+    const v10Days = [
+        { name: "Cycle 1 · A Lower", workouts: [] },
+        { name: "Cycle 1 · B Upper", workouts: [] },
+        { name: "Cycle 1 · C Chest and Back", workouts: [] },
+        { name: "Cycle 2 · A Lower", workouts: [] },
+        { name: "Cycle 2 · B Upper", workouts: [] },
+        { name: "Cycle 2 · C Chest and Back", workouts: [] },
+        { name: "Deload · A Lower", workouts: [] },
+    ];
+    const grouped = groupProgramDays(v10Days);
+    assert.equal(grouped.grouped, true);
+    assert.deepEqual(grouped.groups.map(g => g.label), ["Cycle 1", "Cycle 2", "Deload"]);
+    assert.deepEqual(grouped.groups[0].days.map(d => d.shortName), ["A Lower", "B Upper", "C Chest and Back"]);
+    assert.equal(grouped.groups[1].days[1].index, 4);
+
+    // Selecting a cycle prefers the up-next day in that cycle, otherwise matches shortName or slot
+    assert.equal(pickDayInCycle(grouped.groups, 1, 0, 4), 4);
+    assert.equal(pickDayInCycle(grouped.groups, 1, 1, null), 4);
+    assert.equal(pickDayInCycle(grouped.groups, 2, 2, null), 6);
+
+    const flat = groupProgramDays([
+        { name: "Day 1", workouts: [] },
+        { name: "Day 2", workouts: [] },
+        { name: "Day 3", workouts: [] },
+        { name: "Day 4", workouts: [] },
+    ]);
+    assert.equal(flat.grouped, false);
+    assert.equal(flat.groups.length, 1);
+    assert.deepEqual(flat.groups[0].days.map(d => d.shortName), ["Day 1", "Day 2", "Day 3", "Day 4"]);
+});
+
+test("resolveCycleStatus reconciles history and saved cycle progress and wraps after final day", () => {
+    const program = {
+        title: "V10 Lower Upper Chest-Back",
+        days: [
+            { name: "Cycle 1 · A Lower", workouts: [] },
+            { name: "Cycle 1 · B Upper", workouts: [] },
+            { name: "Deload · C Chest and Back", workouts: [] },
+        ],
+    };
+
+    // Fresh program with no history or cookie defaults to index 0
+    const fresh = resolveCycleStatus(program, [], null);
+    assert.equal(fresh.lastCompleted, null);
+    assert.equal(fresh.nextDayIndex, 0);
+    assert.equal(fresh.shouldPersist, false);
+
+    // Cookie-only progress advances and wraps from last day back to index 0
+    const fromCookie = resolveCycleStatus(program, [], {
+        program: program.title,
+        dayIndex: 2,
+        dayName: "Deload · C Chest and Back",
+        completedAt: 1000,
+    });
+    assert.equal(fromCookie.lastCompleted?.dayIndex, 2);
+    assert.equal(fromCookie.nextDayIndex, 0);
+    assert.equal(fromCookie.nextDayName, "Cycle 1 · A Lower");
+    assert.equal(fromCookie.shouldPersist, false);
+
+    // History newer than cookie wins and requests persistence
+    const history = [
+        { id: "h1", dayIndex: 0, name: "Cycle 1 · A Lower", program: program.title, startedAt: 1500, finishedAt: 2000, sets: [] },
+        { id: "other", dayIndex: 1, name: "Day 2", program: "Different Program", startedAt: 5000, finishedAt: 5500, sets: [] },
+    ];
+    const historyWins = resolveCycleStatus(program, history, {
+        program: program.title,
+        dayIndex: 2,
+        dayName: "Deload · C Chest and Back",
+        completedAt: 1000,
+    });
+    assert.equal(historyWins.lastCompleted?.dayIndex, 0);
+    assert.equal(historyWins.nextDayIndex, 1);
+    assert.equal(historyWins.shouldPersist, true);
+
+    // Manual cookie mark newer than history wins
+    const manualWins = resolveCycleStatus(program, history, {
+        program: program.title,
+        dayIndex: 1,
+        dayName: "Cycle 1 · B Upper",
+        completedAt: 3000,
+    });
+    assert.equal(manualWins.lastCompleted?.dayIndex, 1);
+    assert.equal(manualWins.nextDayIndex, 2);
+    assert.equal(manualWins.shouldPersist, false);
+
+    // Matches by dayName even if dayIndex shifted in an updated program
+    const shifted = resolveCycleStatus(program, [], {
+        program: program.title,
+        dayIndex: 99,
+        dayName: "Cycle 1 · B Upper",
+        completedAt: 3000,
+    });
+    assert.equal(shifted.lastCompleted?.dayIndex, 1);
+    assert.equal(shifted.nextDayIndex, 2);
+});
+
+test("formatShortCompletedDate formats today, yesterday, and older dates", () => {
+    const now = new Date(2026, 11, 8, 18, 0, 0).getTime();
+    assert.equal(formatShortCompletedDate(new Date(2026, 11, 8, 9, 0, 0).getTime(), now), "Today");
+    assert.equal(formatShortCompletedDate(new Date(2026, 11, 7, 20, 0, 0).getTime(), now), "Yesterday");
+    assert.ok(formatShortCompletedDate(new Date(2026, 11, 4, 12, 0, 0).getTime(), now).length > 0);
+    assert.equal(formatShortCompletedDate(0, now), "");
 });
