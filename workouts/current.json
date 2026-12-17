@@ -13,8 +13,10 @@
           ]
         },
         {
-          "exerciseName": "Pendulum Squat",
+          "exerciseName": "Barbell Squat",
           "bodyweight": false,
+          "plateHelper": true,
+          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
@@ -22,8 +24,9 @@
           ]
         },
         {
-          "exerciseName": "Standing Pin-Loaded Hamstring Curl",
+          "exerciseName": "Cable Hamstring Curl",
           "bodyweight": false,
+          "historyAliases": ["Standing Pin-Loaded Hamstring Curl"],
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
@@ -52,6 +55,8 @@
           "exerciseName": "Ab Wheel Rollout",
           "bodyweight": true,
           "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false }
           ]
         }
@@ -75,6 +80,7 @@
         {
           "exerciseName": "Barbell Bench Press",
           "bodyweight": false,
+          "plateHelper": true,
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
@@ -123,8 +129,9 @@
       "name": "Cycle 1 · C Chest and Back",
       "workouts": [
         {
-          "exerciseName": "Seated Plate-Loaded Machine Chest Press",
+          "exerciseName": "Seated Pin-Loaded Machine Chest Press",
           "bodyweight": false,
+          "historyAliases": ["Seated Plate-Loaded Machine Chest Press"],
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
@@ -143,6 +150,7 @@
         {
           "exerciseName": "Barbell Overhead Press",
           "bodyweight": false,
+          "plateHelper": true,
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
@@ -150,8 +158,10 @@
           ]
         },
         {
-          "exerciseName": "Pendulum Squat",
+          "exerciseName": "Barbell Squat",
           "bodyweight": false,
+          "plateHelper": true,
+          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
             { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
@@ -181,8 +191,10 @@
           ]
         },
         {
-          "exerciseName": "Pendulum Squat",
+          "exerciseName": "Barbell Squat",
           "bodyweight": false,
+          "plateHelper": true,
+          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
@@ -190,8 +202,9 @@
           ]
         },
         {
-          "exerciseName": "Standing Pin-Loaded Hamstring Curl",
+          "exerciseName": "Cable Hamstring Curl",
           "bodyweight": false,
+          "historyAliases": ["Standing Pin-Loaded Hamstring Curl"],
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
@@ -220,6 +233,8 @@
           "exerciseName": "Ab Wheel Rollout",
           "bodyweight": true,
           "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
           ]
         }
@@ -243,6 +258,7 @@
         {
           "exerciseName": "Barbell Bench Press",
           "bodyweight": false,
+          "plateHelper": true,
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
@@ -291,8 +307,9 @@
       "name": "Cycle 2 · C Chest and Back",
       "workouts": [
         {
-          "exerciseName": "Seated Plate-Loaded Machine Chest Press",
+          "exerciseName": "Seated Pin-Loaded Machine Chest Press",
           "bodyweight": false,
+          "historyAliases": ["Seated Plate-Loaded Machine Chest Press"],
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
@@ -311,6 +328,7 @@
         {
           "exerciseName": "Barbell Overhead Press",
           "bodyweight": false,
+          "plateHelper": true,
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
@@ -318,8 +336,10 @@
           ]
         },
         {
-          "exerciseName": "Pendulum Squat",
+          "exerciseName": "Barbell Squat",
           "bodyweight": false,
+          "plateHelper": true,
+          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
             { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
@@ -349,8 +369,10 @@
           ]
         },
         {
-          "exerciseName": "Pendulum Squat",
+          "exerciseName": "Barbell Squat",
           "bodyweight": false,
+          "plateHelper": true,
+          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
@@ -358,8 +380,9 @@
           ]
         },
         {
-          "exerciseName": "Standing Pin-Loaded Hamstring Curl",
+          "exerciseName": "Cable Hamstring Curl",
           "bodyweight": false,
+          "historyAliases": ["Standing Pin-Loaded Hamstring Curl"],
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
@@ -388,7 +411,9 @@
           "exerciseName": "Ab Wheel Rollout",
           "bodyweight": true,
           "sets": [
-            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false }
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 0, "isAmrap": false }
           ]
         }
       ]
@@ -411,6 +436,7 @@
         {
           "exerciseName": "Barbell Bench Press",
           "bodyweight": false,
+          "plateHelper": true,
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
@@ -459,8 +485,9 @@
       "name": "Cycle 3 · C Chest and Back",
       "workouts": [
         {
-          "exerciseName": "Seated Plate-Loaded Machine Chest Press",
+          "exerciseName": "Seated Pin-Loaded Machine Chest Press",
           "bodyweight": false,
+          "historyAliases": ["Seated Plate-Loaded Machine Chest Press"],
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
@@ -479,6 +506,7 @@
         {
           "exerciseName": "Barbell Overhead Press",
           "bodyweight": false,
+          "plateHelper": true,
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
@@ -486,8 +514,10 @@
           ]
         },
         {
-          "exerciseName": "Pendulum Squat",
+          "exerciseName": "Barbell Squat",
           "bodyweight": false,
+          "plateHelper": true,
+          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
             { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
@@ -517,8 +547,10 @@
           ]
         },
         {
-          "exerciseName": "Pendulum Squat",
+          "exerciseName": "Barbell Squat",
           "bodyweight": false,
+          "plateHelper": true,
+          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false },
@@ -526,8 +558,9 @@
           ]
         },
         {
-          "exerciseName": "Standing Pin-Loaded Hamstring Curl",
+          "exerciseName": "Cable Hamstring Curl",
           "bodyweight": false,
+          "historyAliases": ["Standing Pin-Loaded Hamstring Curl"],
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 4, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 3, "isAmrap": false },
@@ -556,6 +589,8 @@
           "exerciseName": "Ab Wheel Rollout",
           "bodyweight": true,
           "sets": [
+            { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
+            { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false }
           ]
         }
@@ -576,6 +611,7 @@
         {
           "exerciseName": "Barbell Bench Press",
           "bodyweight": false,
+          "plateHelper": true,
           "sets": [
             { "reps": 5, "maxReps": 8, "rir": 4, "isAmrap": false },
             { "reps": 5, "maxReps": 8, "rir": 4, "isAmrap": false }
@@ -619,8 +655,9 @@
       "name": "Deload · C Chest and Back",
       "workouts": [
         {
-          "exerciseName": "Seated Plate-Loaded Machine Chest Press",
+          "exerciseName": "Seated Pin-Loaded Machine Chest Press",
           "bodyweight": false,
+          "historyAliases": ["Seated Plate-Loaded Machine Chest Press"],
           "sets": [
             { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false },
             { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false }
@@ -637,14 +674,17 @@
         {
           "exerciseName": "Barbell Overhead Press",
           "bodyweight": false,
+          "plateHelper": true,
           "sets": [
             { "reps": 5, "maxReps": 8, "rir": 4, "isAmrap": false },
             { "reps": 5, "maxReps": 8, "rir": 4, "isAmrap": false }
           ]
         },
         {
-          "exerciseName": "Pendulum Squat",
+          "exerciseName": "Barbell Squat",
           "bodyweight": false,
+          "plateHelper": true,
+          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false }

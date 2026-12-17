@@ -469,3 +469,82 @@ export function formatShortCompletedDate(timestamp: number, now = Date.now()): s
     }
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
+
+export interface BarbellPlateBreakdown {
+    totalWeight: number;
+    barWeight: number;
+    unit: WeightUnit;
+    perSideWeight: number;
+    platesPerSide: number[];
+    remainderPerSide: number;
+    status: "below_bar" | "bar_only" | "loaded";
+}
+
+const STANDARD_BAR_WEIGHT: Record<WeightUnit, number> = {
+    lb: 45,
+    kg: 20,
+};
+
+const STANDARD_PLATES_HUNDREDTHS: Record<WeightUnit, readonly number[]> = {
+    lb: [4500, 2500, 1000, 500, 250],
+    kg: [2000, 1500, 1000, 500, 250, 125],
+};
+
+export function calculateBarbellPlates(
+    totalWeight: number,
+    unit: WeightUnit,
+    barWeight = STANDARD_BAR_WEIGHT[unit],
+): BarbellPlateBreakdown | null {
+    if (!Number.isFinite(totalWeight)
+        || totalWeight <= 0
+        || totalWeight > 2000
+        || !Number.isFinite(barWeight)
+        || barWeight < 0) {
+        return null;
+    }
+
+    const totalHundredths = Math.round(totalWeight * 100);
+    const barHundredths = Math.round(barWeight * 100);
+    if (totalHundredths < barHundredths) {
+        return {
+            totalWeight,
+            barWeight,
+            unit,
+            perSideWeight: 0,
+            platesPerSide: [],
+            remainderPerSide: 0,
+            status: "below_bar",
+        };
+    }
+    if (totalHundredths === barHundredths) {
+        return {
+            totalWeight,
+            barWeight,
+            unit,
+            perSideWeight: 0,
+            platesPerSide: [],
+            remainderPerSide: 0,
+            status: "bar_only",
+        };
+    }
+
+    const perSideHundredths = Math.round((totalHundredths - barHundredths) / 2);
+    const platesPerSide: number[] = [];
+    let remaining = perSideHundredths;
+    for (const plate of STANDARD_PLATES_HUNDREDTHS[unit]) {
+        while (remaining >= plate) {
+            platesPerSide.push(plate / 100);
+            remaining -= plate;
+        }
+    }
+
+    return {
+        totalWeight,
+        barWeight,
+        unit,
+        perSideWeight: perSideHundredths / 100,
+        platesPerSide,
+        remainderPerSide: remaining / 100,
+        status: "loaded",
+    };
+}

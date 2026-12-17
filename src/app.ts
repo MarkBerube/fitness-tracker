@@ -6,6 +6,7 @@ import {
     type WorkoutProgram,
 } from "./core.js";
 import {
+    calculateBarbellPlates,
     computeNextTickDelay,
     computeTimerState,
     formatDuration,
@@ -52,6 +53,7 @@ import {
     type StorageLike,
 } from "./storage.js";
 import {
+    buildExerciseKeySet,
     displayWeight,
     exerciseKey,
     getPriorWorkingSets,
@@ -1255,15 +1257,37 @@ class FitnessTracker {
         title.append(titleCopy, exerciseControls);
         card.append(title);
 
-        const exerciseName = exerciseKey(exercise.name);
+        const exerciseKeys = buildExerciseKeySet(exercise.name, exercise.historyAliases);
         const current = getTodayWorkingSets(session.sets, exercise.name, exercise.unit);
-        const historical = this.log.history.map(past => past.sets.filter(set => exerciseKey(set.exercise) === exerciseName));
+        const historical = this.log.history.map(past => past.sets.filter(set => exerciseKeys.has(exerciseKey(set.exercise))));
         let activeRecommendation: Recommendation | null = null;
         if (nextWork) {
-            const priorWork = getPriorWorkingSets(this.log.history, exercise.name, nextWork.bodyweight, exercise.unit);
+            const priorWork = getPriorWorkingSets(
+                this.log.history,
+                exercise.name,
+                nextWork.bodyweight,
+                exercise.unit,
+                exercise.historyAliases,
+            );
             activeRecommendation = recommendSet({ ...nextWork, now: Date.now() }, priorWork, current);
             card.append(this.recommendationCard(nextWork, activeRecommendation));
         }
+
+        let plateHelperEl: HTMLElement | null = null;
+        if (exercise.plateHelper) {
+            plateHelperEl = node("section", "plate-helper");
+            plateHelperEl.setAttribute("aria-label", "Barbell plate helper");
+            plateHelperEl.hidden = true;
+            card.append(plateHelperEl);
+        }
+
+        const editingSet = exercise.sets.find(set => done.has(set.id) && this.editingSetIds.has(set.id));
+        const lastLoggedSet = [...exercise.sets].reverse().find(set => done.has(set.id));
+        const plateTargetSetId = editingSet?.id ?? next?.id ?? lastLoggedSet?.id ?? null;
+        let initialPlateWeight = "";
+        const handleWeightPreview = plateHelperEl
+            ? (rawWeight: string) => this.updatePlateHelper(plateHelperEl, rawWeight, exercise.unit)
+            : undefined;
 
         const table = node("div", "set-table");
         const labels = node("div", "set-grid set-labels");
@@ -1286,7 +1310,24 @@ class FitnessTracker {
                 if (previous) break;
             }
             const setRecommendation = set.id === nextWork?.id && activeRecommendation?.learned ? activeRecommendation : null;
-            table.append(this.renderSet(set, exercise, previous, done.get(set.id), session, set.id === next?.id, setRecommendation));
+            const rendered = this.renderSet(
+                set,
+                exercise,
+                previous,
+                done.get(set.id),
+                session,
+                set.id === next?.id,
+                setRecommendation,
+                handleWeightPreview,
+            );
+            if (set.id === plateTargetSetId) {
+                initialPlateWeight = rendered.initialWeight;
+            }
+            table.append(rendered.row);
+        }
+
+        if (plateHelperEl) {
+            this.updatePlateHelper(plateHelperEl, initialPlateWeight, exercise.unit);
         }
 
         const extraCount = getExtraSetCount(session, index, exercise.name);
@@ -1376,6 +1417,55 @@ class FitnessTracker {
         return card;
     }
 
+    private updatePlateHelper(container: HTMLElement, rawWeight: string, unit: WeightUnit): void {
+        const trimmed = rawWeight.trim();
+        const breakdown = trimmed ? calculateBarbellPlates(Number(trimmed), unit) : null;
+        if (!breakdown) {
+            container.hidden = true;
+            container.replaceChildren();
+            return;
+        }
+
+        container.hidden = false;
+        const head = node("div", "plate-helper-head");
+        const label = node("span", "plate-helper-label");
+        label.append(
+            icon("lift"),
+            node("span", "", "Plates per side"),
+            node("span", "plate-helper-meta", `${formatWeight(breakdown.totalWeight)} ${unit} · ${formatWeight(breakdown.barWeight)} ${unit} bar`),
+        );
+        head.append(label);
+
+        if (breakdown.status === "loaded") {
+            head.append(node("strong", "plate-helper-side", `${formatWeight(breakdown.perSideWeight)} ${unit} / side`));
+        }
+
+        const children: HTMLElement[] = [head];
+        if (breakdown.status === "below_bar") {
+            children.push(node("p", "plate-helper-note", `Under ${formatWeight(breakdown.barWeight)} ${unit} bar weight.`));
+        } else if (breakdown.status === "bar_only") {
+            children.push(node("p", "plate-helper-note", `Empty ${formatWeight(breakdown.barWeight)} ${unit} bar — no plates needed.`));
+        } else {
+            if (breakdown.platesPerSide.length > 0) {
+                const chips = node("div", "plate-chips");
+                chips.setAttribute("aria-label", `Plates per side for ${formatWeight(breakdown.totalWeight)} ${unit}`);
+                for (const plate of breakdown.platesPerSide) {
+                    const chip = node("span", "plate-chip", formatWeight(plate));
+                    chip.setAttribute("aria-label", `${formatWeight(plate)} ${unit} plate`);
+                    chips.append(chip);
+                }
+                children.push(chips);
+            }
+            if (breakdown.remainderPerSide > 0) {
+                const noteText = breakdown.platesPerSide.length > 0
+                    ? `+${formatWeight(breakdown.remainderPerSide)} ${unit} / side left over.`
+                    : `${formatWeight(breakdown.remainderPerSide)} ${unit} / side (under smallest plate).`;
+                children.push(node("p", "plate-helper-note", noteText));
+            }
+        }
+        container.replaceChildren(...children);
+    }
+
     private beginEditSet(
         set: PlannedSet,
         session: ActiveWorkout,
@@ -1449,7 +1539,8 @@ class FitnessTracker {
         session: ActiveWorkout,
         isNext: boolean,
         recommendation: Recommendation | null,
-    ): HTMLElement {
+        onWeightPreview?: (rawWeight: string) => void,
+    ): { row: HTMLElement; initialWeight: string } {
         const isEditing = Boolean(logged) && this.editingSetIds.has(set.id);
         const isReadOnly = Boolean(logged) && !isEditing;
         const row = node("div", `set-grid set-row${isReadOnly ? " is-logged" : isNext || isEditing ? " is-next" : ""}`);
@@ -1568,11 +1659,13 @@ class FitnessTracker {
             } else {
                 input.addEventListener("focus", () => {
                     if (input.value) input.select();
+                    if (spec.key === "weight") onWeightPreview?.(input.value);
                 });
                 input.addEventListener("input", () => {
                     if (this.log.active !== session) return;
                     values[spec.key] = input.value;
                     session.drafts[set.id] = { ...values };
+                    if (spec.key === "weight") onWeightPreview?.(input.value);
                     this.scheduleDraftSave();
                 });
                 input.addEventListener("blur", () => this.flushDraftSave());
@@ -1693,7 +1786,7 @@ class FitnessTracker {
             row.append(editActions);
         }
 
-        return row;
+        return { row, initialWeight: values.weight };
     }
 
     private exportLog(): void {

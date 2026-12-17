@@ -37,6 +37,8 @@ export interface PlannedSet extends StrengthTarget {
 export interface PlannedExercise {
     name: string;
     unit: WeightUnit;
+    plateHelper?: boolean;
+    historyAliases?: string[];
     sets: PlannedSet[];
 }
 
@@ -83,6 +85,17 @@ export function exerciseKey(name: string): string {
     return name.trim().toLowerCase();
 }
 
+export function buildExerciseKeySet(name: string, aliases?: readonly string[]): Set<string> {
+    const keys = new Set<string>([exerciseKey(name)]);
+    if (aliases) {
+        for (const alias of aliases) {
+            const key = exerciseKey(alias);
+            if (key) keys.add(key);
+        }
+    }
+    return keys;
+}
+
 export function weightUnit(name: string, explicit?: WeightUnit): WeightUnit {
     if (explicit) return explicit;
     return /^(barbell )?bench press$/.test(exerciseKey(name)) ? "kg" : "lb";
@@ -114,7 +127,16 @@ export function planDay(day: WorkoutDay, dayIndex: number, maxes: ReadonlyMap<st
     const isDeload = isDeloadSessionName(day.name);
     return day.workouts.map((exercise, exerciseIndex) => {
         const unit = weightUnit(exercise.exerciseName, exercise.unit);
-        const max = maxes.get(exerciseKey(exercise.exerciseName));
+        let max = maxes.get(exerciseKey(exercise.exerciseName));
+        if (max === undefined && exercise.historyAliases) {
+            for (const alias of exercise.historyAliases) {
+                const aliasMax = maxes.get(exerciseKey(alias));
+                if (aliasMax !== undefined) {
+                    max = aliasMax;
+                    break;
+                }
+            }
+        }
         const markerCount = exercise.sets.filter(set => "section" in set).length;
         const firstMarker = exercise.sets.find(set => "section" in set);
         const hasWeightedSet = exercise.sets.some(set => "reps" in set && (set.percentage ?? 0) > 0);
@@ -159,7 +181,13 @@ export function planDay(day: WorkoutDay, dayIndex: number, maxes: ReadonlyMap<st
                 isAmrap: set.isAmrap,
             });
         }
-        return { name: exercise.exerciseName, unit, sets };
+        return {
+            name: exercise.exerciseName,
+            unit,
+            ...(exercise.plateHelper ? { plateHelper: true } : {}),
+            ...(exercise.historyAliases?.length ? { historyAliases: exercise.historyAliases } : {}),
+            sets,
+        };
     });
 }
 
@@ -330,8 +358,9 @@ export function getPriorWorkingSets(
     exerciseName: string,
     bodyweight: boolean,
     targetUnit?: WeightUnit,
+    historyAliases?: readonly string[],
 ): LoggedSet[] {
-    const key = exerciseKey(exerciseName);
+    const keys = buildExerciseKeySet(exerciseName, historyAliases);
     const destUnit = targetUnit ?? weightUnit(exerciseName);
     const bwPrior = destUnit === "kg" ? 80 : 175;
     const peaks: LoggedSet[] = [];
@@ -340,7 +369,7 @@ export function getPriorWorkingSets(
     for (const session of history) {
         const candidates = session.sets
             .filter(set =>
-                exerciseKey(set.exercise) === key
+                keys.has(exerciseKey(set.exercise))
                 && !set.warmup
                 && set.rir !== null
                 && (bodyweight || set.weight > 0),

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+    calculateBarbellPlates,
     computeNextTickDelay,
     computeTimerState,
     formatDuration,
@@ -18,7 +19,7 @@ import {
     pickDayInCycle,
     resolveCycleStatus,
 } from "../public/assets/session.js";
-import { mergeWorkoutHistory, parseWorkoutLog, planDay } from "../public/assets/workout-log.js";
+import { getPriorWorkingSets, mergeWorkoutHistory, parseWorkoutLog, planDay } from "../public/assets/workout-log.js";
 
 test("formatDuration guards negative and non-finite inputs", () => {
     assert.equal(formatDuration(0), "0:00");
@@ -501,4 +502,98 @@ test("supports adding extra sets during an active workout with persistence and m
     }));
     assert.deepEqual(restored.active?.extraSets, { "0": 2 });
     assert.deepEqual(restored.active?.drafts["day0-workout0-extra1"], { weight: "25", reps: "4", rir: "2" });
+});
+
+test("calculateBarbellPlates breaks down lb and kg barbell loads per side", () => {
+    assert.deepEqual(calculateBarbellPlates(135, "lb"), {
+        totalWeight: 135,
+        barWeight: 45,
+        unit: "lb",
+        perSideWeight: 45,
+        platesPerSide: [45],
+        remainderPerSide: 0,
+        status: "loaded",
+    });
+    assert.deepEqual(calculateBarbellPlates(70, "lb"), {
+        totalWeight: 70,
+        barWeight: 45,
+        unit: "lb",
+        perSideWeight: 12.5,
+        platesPerSide: [10, 2.5],
+        remainderPerSide: 0,
+        status: "loaded",
+    });
+    assert.deepEqual(calculateBarbellPlates(225, "lb")?.platesPerSide, [45, 45]);
+    assert.equal(calculateBarbellPlates(45, "lb")?.status, "bar_only");
+    assert.equal(calculateBarbellPlates(30, "lb")?.status, "below_bar");
+
+    const odd = calculateBarbellPlates(137, "lb");
+    assert.equal(odd?.perSideWeight, 46);
+    assert.deepEqual(odd?.platesPerSide, [45]);
+    assert.equal(odd?.remainderPerSide, 1);
+
+    const benchKg = calculateBarbellPlates(77.5, "kg");
+    assert.equal(benchKg?.barWeight, 20);
+    assert.equal(benchKg?.perSideWeight, 28.75);
+    assert.deepEqual(benchKg?.platesPerSide, [20, 5, 2.5, 1.25]);
+    assert.equal(benchKg?.remainderPerSide, 0);
+    assert.equal(calculateBarbellPlates(20, "kg")?.status, "bar_only");
+    assert.equal(calculateBarbellPlates(15, "kg")?.status, "below_bar");
+
+    assert.equal(calculateBarbellPlates(0, "lb"), null);
+    assert.equal(calculateBarbellPlates(-10, "lb"), null);
+    assert.equal(calculateBarbellPlates(Number.NaN, "kg"), null);
+});
+
+test("getPriorWorkingSets and planDay inherit history across exercise aliases", () => {
+    const planned = planDay({
+        name: "Cycle 1 · A Lower",
+        workouts: [{
+            exerciseName: "Barbell Squat",
+            bodyweight: false,
+            plateHelper: true,
+            historyAliases: ["Pendulum Squat"],
+            sets: [{ reps: 6, maxReps: 10, rir: 2, isAmrap: false }],
+        }],
+    }, 0, new Map());
+
+    assert.equal(planned[0].plateHelper, true);
+    assert.deepEqual(planned[0].historyAliases, ["Pendulum Squat"]);
+
+    const history = [
+        {
+            id: "s2",
+            dayIndex: 0,
+            name: "Cycle 1 · A Lower",
+            program: "V10",
+            startedAt: 2000,
+            finishedAt: 2500,
+            sets: [
+                { exercise: "Barbell Squat", setId: "day0-workout1-set0", number: 1, warmup: false, loggedAt: 2100, weight: 185, reps: 8, rir: 2, unit: "lb" },
+            ],
+        },
+        {
+            id: "s1",
+            dayIndex: 0,
+            name: "Cycle 1 · A Lower",
+            program: "V10",
+            startedAt: 1000,
+            finishedAt: 1500,
+            sets: [
+                { exercise: "Pendulum Squat", setId: "day0-workout1-set0", number: 1, warmup: false, loggedAt: 1100, weight: 165, reps: 8, rir: 2, unit: "lb" },
+                { exercise: "Standing Pin-Loaded Hamstring Curl", setId: "day0-workout2-set0", number: 1, warmup: false, loggedAt: 1200, weight: 90, reps: 12, rir: 2, unit: "lb" },
+            ],
+        },
+    ];
+
+    const squatPrior = getPriorWorkingSets(history, "Barbell Squat", false, "lb", ["Pendulum Squat"]);
+    assert.deepEqual(squatPrior.map(s => [s.exercise, s.weight]), [
+        ["Barbell Squat", 185],
+        ["Pendulum Squat", 165],
+    ]);
+
+    const hamPrior = getPriorWorkingSets(history, "Cable Hamstring Curl", false, "lb", ["Standing Pin-Loaded Hamstring Curl"]);
+    assert.deepEqual(hamPrior.map(s => [s.exercise, s.weight]), [
+        ["Standing Pin-Loaded Hamstring Curl", 90],
+    ]);
 });

@@ -20,6 +20,8 @@ export interface WorkoutExercise {
     loadable?: boolean;
     unit?: WeightUnit;
     increment?: number;
+    plateHelper?: boolean;
+    historyAliases?: string[];
     sets: ProgramSet[];
 }
 
@@ -84,6 +86,8 @@ function isWorkoutExercise(value: unknown): value is WorkoutExercise {
         && (value.loadable === undefined || typeof value.loadable === "boolean")
         && (value.unit === undefined || isWeightUnit(value.unit))
         && (value.increment === undefined || (typeof value.increment === "number" && Number.isFinite(value.increment) && value.increment > 0 && value.increment <= 100))
+        && (value.plateHelper === undefined || typeof value.plateHelper === "boolean")
+        && (value.historyAliases === undefined || (Array.isArray(value.historyAliases) && value.historyAliases.every(isNonEmptyString)))
         && Array.isArray(value.sets)
         && value.sets.every(isProgramSet);
 }

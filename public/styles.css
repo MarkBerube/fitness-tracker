@@ -594,6 +594,64 @@ h1 { font-size: 1.85rem; line-height: 1.1; font-weight: 800; letter-spacing: -.0
 .recommendation-value { font-size: .96rem; letter-spacing: -.015em; font-variant-numeric: tabular-nums; }
 .recommendation-detail { color: var(--accent-ink-muted); font-size: .75rem; line-height: 1.4; }
 
+.plate-helper {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    margin: 0 10px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+}
+.plate-helper-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+}
+.plate-helper-label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: .76rem;
+    font-weight: 720;
+    color: var(--ink);
+}
+.plate-helper-label .icon { width: 15px; height: 15px; color: var(--accent); }
+.plate-helper-meta { color: var(--muted); font-weight: 560; font-variant-numeric: tabular-nums; }
+.plate-helper-side {
+    font-size: .82rem;
+    font-weight: 780;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.plate-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.plate-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    min-height: 30px;
+    padding: 0 9px;
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-size: .84rem;
+    font-weight: 780;
+    font-variant-numeric: tabular-nums;
+}
+.plate-helper-note { color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+
 /* Mobile-first 2-tier set cards (<550px) */
 .set-table { padding-inline: 10px; display: grid; gap: 9px; }
 .set-labels { display: none; }
@@ -807,7 +865,7 @@ details[open] .history-summary > .icon:last-child { transform: rotate(90deg); }
     .set-edit-actions { padding: 2px 4px 0; }
     .set-table-actions { padding: 10px 16px 0; }
     .add-set-btn { flex: 0 0 auto; }
-    .recommendation { margin-inline: 16px; }
+    .recommendation, .plate-helper { margin-inline: 16px; }
 }
 
 @media (min-width: 820px) {
