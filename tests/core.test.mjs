@@ -69,3 +69,72 @@ test("validates optional explicit unit on workout exercises", () => {
         }],
     }));
 });
+
+test("validates optional plateHelper and historyAliases on workout exercises", () => {
+    const valid = parseWorkoutProgram({
+        title: "Custom",
+        days: [{
+            name: "Day 1",
+            workouts: [{
+                exerciseName: "Barbell Squat",
+                plateHelper: true,
+                historyAliases: ["Pendulum Squat"],
+                sets: [{ reps: 6, maxReps: 10, rir: 2, isAmrap: false }],
+            }],
+        }],
+    });
+    assert.equal(valid.days[0].workouts[0].plateHelper, true);
+    assert.deepEqual(valid.days[0].workouts[0].historyAliases, ["Pendulum Squat"]);
+
+    assert.throws(() => parseWorkoutProgram({
+        title: "Custom",
+        days: [{
+            name: "Day 1",
+            workouts: [{
+                exerciseName: "Barbell Squat",
+                plateHelper: "yes",
+                sets: [{ reps: 6, isAmrap: false }],
+            }],
+        }],
+    }));
+
+    assert.throws(() => parseWorkoutProgram({
+        title: "Custom",
+        days: [{
+            name: "Day 1",
+            workouts: [{
+                exerciseName: "Barbell Squat",
+                historyAliases: [""],
+                sets: [{ reps: 6, isAmrap: false }],
+            }],
+        }],
+    }));
+});
+
+test("current program has updated barbell squat, cable hamstring, pin chest press, 3-set ab wheel, and plate helpers", async () => {
+    const text = await readFile(new URL("../workouts/current.json", import.meta.url), "utf8");
+    const program = parseWorkoutProgram(JSON.parse(text));
+    const allWorkouts = program.days.flatMap(day => day.workouts);
+
+    const squats = allWorkouts.filter(w => w.exerciseName === "Barbell Squat");
+    assert.equal(squats.length, 8);
+    assert.ok(squats.every(w => w.plateHelper === true && w.historyAliases?.includes("Pendulum Squat")));
+
+    const hamstrings = allWorkouts.filter(w => w.exerciseName === "Cable Hamstring Curl");
+    assert.equal(hamstrings.length, 4);
+    assert.ok(hamstrings.every(w => !w.plateHelper && w.historyAliases?.includes("Standing Pin-Loaded Hamstring Curl")));
+
+    const chestPresses = allWorkouts.filter(w => w.exerciseName === "Seated Pin-Loaded Machine Chest Press");
+    assert.equal(chestPresses.length, 4);
+    assert.ok(chestPresses.every(w => !w.plateHelper && w.historyAliases?.includes("Seated Plate-Loaded Machine Chest Press")));
+
+    const abWheels = allWorkouts.filter(w => w.exerciseName === "Ab Wheel Rollout");
+    assert.equal(abWheels.length, 4);
+    assert.ok(abWheels.every(w => w.sets.length === 3));
+
+    const plateHelperNames = new Set(allWorkouts.filter(w => w.plateHelper).map(w => w.exerciseName));
+    assert.deepEqual(
+        plateHelperNames,
+        new Set(["Barbell Squat", "Barbell Bench Press", "Barbell Overhead Press"]),
+    );
+});
