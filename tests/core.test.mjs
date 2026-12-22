@@ -144,10 +144,11 @@ test("current program rotates cycle squats without alias inheritance, swaps calv
     assert.equal(allWorkouts.filter(w => w.exerciseName === "Standing Machine Calf Raise").length, 4);
 
     const reverseHypers = program.days
-        .filter(d => d.name.includes("A Lower") || d.name.includes("C Chest and Back"))
+        .filter(d => d.name.includes("A Lower"))
         .map(d => d.workouts.find(w => w.exerciseName === "Reverse Hyperextension"));
-    assert.equal(reverseHypers.length, 8);
+    assert.equal(reverseHypers.length, 4);
     assert.ok(reverseHypers.every(w => w && w.bodyweight === true && !w.plateHelper));
+    assert.equal(allWorkouts.filter(w => w.exerciseName === "Reverse Hyperextension").length, 4);
     assert.equal(isLoadableBodyweightExercise("Reverse Hyperextension"), true);
 
     const hamstrings = allWorkouts.filter(w => w.exerciseName === "Cable Hamstring Curl");
