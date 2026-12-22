@@ -16,7 +16,6 @@
           "exerciseName": "Barbell Squat",
           "bodyweight": false,
           "plateHelper": true,
-          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 2, "isAmrap": false },
@@ -43,8 +42,8 @@
           ]
         },
         {
-          "exerciseName": "Standing Machine Calf Raise",
-          "bodyweight": false,
+          "exerciseName": "Reverse Hyperextension",
+          "bodyweight": true,
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
@@ -161,7 +160,6 @@
           "exerciseName": "Barbell Squat",
           "bodyweight": false,
           "plateHelper": true,
-          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
             { "reps": 8, "maxReps": 12, "rir": 2, "isAmrap": false },
@@ -171,6 +169,15 @@
         {
           "exerciseName": "Cable Straight Bar Triceps Pushdown",
           "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Reverse Hyperextension",
+          "bodyweight": true,
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 2, "isAmrap": false },
@@ -191,10 +198,8 @@
           ]
         },
         {
-          "exerciseName": "Barbell Squat",
+          "exerciseName": "Split Squat",
           "bodyweight": false,
-          "plateHelper": true,
-          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
@@ -221,8 +226,8 @@
           ]
         },
         {
-          "exerciseName": "Standing Machine Calf Raise",
-          "bodyweight": false,
+          "exerciseName": "Reverse Hyperextension",
+          "bodyweight": true,
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
@@ -336,10 +341,8 @@
           ]
         },
         {
-          "exerciseName": "Barbell Squat",
+          "exerciseName": "Split Squat",
           "bodyweight": false,
-          "plateHelper": true,
-          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
             { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
@@ -349,6 +352,15 @@
         {
           "exerciseName": "Cable Straight Bar Triceps Pushdown",
           "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Reverse Hyperextension",
+          "bodyweight": true,
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
@@ -369,10 +381,8 @@
           ]
         },
         {
-          "exerciseName": "Barbell Squat",
+          "exerciseName": "Pendulum Squat",
           "bodyweight": false,
-          "plateHelper": true,
-          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 1, "isAmrap": false },
@@ -399,8 +409,8 @@
           ]
         },
         {
-          "exerciseName": "Standing Machine Calf Raise",
-          "bodyweight": false,
+          "exerciseName": "Reverse Hyperextension",
+          "bodyweight": true,
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
@@ -514,10 +524,8 @@
           ]
         },
         {
-          "exerciseName": "Barbell Squat",
+          "exerciseName": "Pendulum Squat",
           "bodyweight": false,
-          "plateHelper": true,
-          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
             { "reps": 8, "maxReps": 12, "rir": 1, "isAmrap": false },
@@ -527,6 +535,15 @@
         {
           "exerciseName": "Cable Straight Bar Triceps Pushdown",
           "bodyweight": false,
+          "sets": [
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
+            { "reps": 10, "maxReps": 15, "rir": 0, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Reverse Hyperextension",
+          "bodyweight": true,
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 1, "isAmrap": false },
@@ -550,7 +567,6 @@
           "exerciseName": "Barbell Squat",
           "bodyweight": false,
           "plateHelper": true,
-          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 3, "isAmrap": false },
@@ -577,8 +593,8 @@
           ]
         },
         {
-          "exerciseName": "Standing Machine Calf Raise",
-          "bodyweight": false,
+          "exerciseName": "Reverse Hyperextension",
+          "bodyweight": true,
           "sets": [
             { "reps": 10, "maxReps": 15, "rir": 4, "isAmrap": false },
             { "reps": 10, "maxReps": 15, "rir": 3, "isAmrap": false },
@@ -684,7 +700,6 @@
           "exerciseName": "Barbell Squat",
           "bodyweight": false,
           "plateHelper": true,
-          "historyAliases": ["Pendulum Squat"],
           "sets": [
             { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false },
             { "reps": 6, "maxReps": 10, "rir": 4, "isAmrap": false }
@@ -693,6 +708,14 @@
         {
           "exerciseName": "Cable Straight Bar Triceps Pushdown",
           "bodyweight": false,
+          "sets": [
+            { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false },
+            { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false }
+          ]
+        },
+        {
+          "exerciseName": "Reverse Hyperextension",
+          "bodyweight": true,
           "sets": [
             { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false },
             { "reps": 8, "maxReps": 12, "rir": 4, "isAmrap": false }

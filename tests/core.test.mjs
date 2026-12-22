@@ -7,6 +7,7 @@ import {
     parseTrainingMaxFile,
     parseWorkoutProgram,
 } from "../public/assets/core.js";
+import { isLoadableBodyweightExercise } from "../public/assets/workout-log.js";
 
 test("calculates and formats quarter-pound and custom plate increments", () => {
     assert.equal(calculateWeight(65, 125), 81.25);
@@ -111,14 +112,38 @@ test("validates optional plateHelper and historyAliases on workout exercises", (
     }));
 });
 
-test("current program has updated barbell squat, cable hamstring, pin chest press, 3-set ab wheel, and plate helpers", async () => {
+test("current program rotates cycle squats without alias inheritance, swaps calves for reverse hyperextension, and keeps plate helpers", async () => {
     const text = await readFile(new URL("../workouts/current.json", import.meta.url), "utf8");
     const program = parseWorkoutProgram(JSON.parse(text));
     const allWorkouts = program.days.flatMap(day => day.workouts);
 
-    const squats = allWorkouts.filter(w => w.exerciseName === "Barbell Squat");
-    assert.equal(squats.length, 8);
-    assert.ok(squats.every(w => w.plateHelper === true && w.historyAliases?.includes("Pendulum Squat")));
+    const squatByDay = new Map([
+        ["Cycle 1 · A Lower", "Barbell Squat"],
+        ["Cycle 1 · C Chest and Back", "Barbell Squat"],
+        ["Cycle 2 · A Lower", "Split Squat"],
+        ["Cycle 2 · C Chest and Back", "Split Squat"],
+        ["Cycle 3 · A Lower", "Pendulum Squat"],
+        ["Cycle 3 · C Chest and Back", "Pendulum Squat"],
+        ["Deload · A Lower", "Barbell Squat"],
+        ["Deload · C Chest and Back", "Barbell Squat"],
+    ]);
+    for (const [dayName, expectedSquat] of squatByDay) {
+        const day = program.days.find(d => d.name === dayName);
+        assert.ok(day, `missing day ${dayName}`);
+        const squat = day.workouts.find(w => w.exerciseName === expectedSquat);
+        assert.ok(squat, `${dayName} should include ${expectedSquat}`);
+        assert.equal(squat.historyAliases, undefined, `${dayName} ${expectedSquat} should not inherit history aliases`);
+        assert.equal(Boolean(squat.plateHelper), expectedSquat === "Barbell Squat");
+    }
+
+    assert.equal(allWorkouts.filter(w => w.exerciseName === "Standing Machine Calf Raise").length, 0);
+
+    const reverseHypers = program.days
+        .filter(d => d.name.includes("A Lower") || d.name.includes("C Chest and Back"))
+        .map(d => d.workouts.find(w => w.exerciseName === "Reverse Hyperextension"));
+    assert.equal(reverseHypers.length, 8);
+    assert.ok(reverseHypers.every(w => w && w.bodyweight === true && !w.plateHelper));
+    assert.equal(isLoadableBodyweightExercise("Reverse Hyperextension"), true);
 
     const hamstrings = allWorkouts.filter(w => w.exerciseName === "Cable Hamstring Curl");
     assert.equal(hamstrings.length, 4);
