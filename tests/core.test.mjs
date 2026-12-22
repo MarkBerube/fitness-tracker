@@ -136,7 +136,12 @@ test("current program rotates cycle squats without alias inheritance, swaps calv
         assert.equal(Boolean(squat.plateHelper), expectedSquat === "Barbell Squat");
     }
 
-    assert.equal(allWorkouts.filter(w => w.exerciseName === "Standing Machine Calf Raise").length, 0);
+    const calvesOnDayC = program.days
+        .filter(d => d.name.includes("C Chest and Back"))
+        .map(d => d.workouts.find(w => w.exerciseName === "Standing Machine Calf Raise"));
+    assert.equal(calvesOnDayC.length, 4);
+    assert.ok(calvesOnDayC.every(w => w && w.bodyweight === false && !w.plateHelper));
+    assert.equal(allWorkouts.filter(w => w.exerciseName === "Standing Machine Calf Raise").length, 4);
 
     const reverseHypers = program.days
         .filter(d => d.name.includes("A Lower") || d.name.includes("C Chest and Back"))
